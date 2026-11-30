@@ -265,7 +265,7 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
           )}
           <div className="grid gap-2">
             <Label htmlFor="f-route">送件流程</Label>
-            <Select value={form.route} onValueChange={(v) => set({ route: v })} disabled={!!filing}>
+            <Select value={form.route} onValueChange={(v) => set({ route: v })}>
               <SelectTrigger id="f-route" aria-label="送件流程"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {FILING_ROUTES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
