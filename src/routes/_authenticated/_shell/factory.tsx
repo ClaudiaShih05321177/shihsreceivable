@@ -1,17 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Printer, Ban, FileText, Pencil, Plus, Receipt, RotateCcw, Search, Trash2 } from "lucide-react";
+import { Printer, Ban, ClipboardCheck, FileText, Pencil, Plus, Receipt, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { FactoryFormDialog } from "@/components/ar/factory-form-dialog";
+import { FactoryBillingDialog } from "@/components/ar/factory-billing-dialog";
 import { FactoryProgressDialog } from "@/components/ar/factory-progress-dialog";
 import { canManageFactoryProgress } from "@/lib/permissions";
 import { PageHeader } from "@/components/ar/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { usesOfficeDocs, FACTORY_LOST_STAGE, FACTORY_STAGES, isFactoryClosed, needsEnv, envOnly } from "@/lib/factory";
+import { billingStatus, usesOfficeDocs, FACTORY_LOST_STAGE, FACTORY_STAGES, isFactoryClosed, needsEnv, envOnly } from "@/lib/factory";
 import { factoryRegistrationsQuery, meQuery, type FactoryRegistration } from "@/lib/queries";
 import { formatDate } from "@/lib/receivables";
 import { cn } from "@/lib/utils";
@@ -130,6 +131,7 @@ function FactoryPage() {
               <div className="flex flex-wrap items-center gap-1 border-t pt-2">
                 {me.isAdmin && <Button asChild variant="ghost" size="sm"><Link to="/factory-doc/$id" params={{ id: r.id }} search={{ type: "quote", stage: "尾款" }}><FileText className="size-3.5" /> 報價單</Link></Button>}
                 {me.isAdmin && <Button asChild variant="ghost" size="sm"><Link to="/factory-doc/$id" params={{ id: r.id }} search={{ type: "invoice", stage: "尾款" }}><Receipt className="size-3.5" /> 請款單</Link></Button>}
+                {me.isAdmin && r.stage !== FACTORY_LOST_STAGE && <FactoryBillingDialog record={r} trigger={<Button variant="ghost" size="sm"><ClipboardCheck className="size-3.5" /> 立帳{billingStatus(r) === "已請款" ? "（已請款）" : billingStatus(r) === "簽約金已請款" ? "（簽約金已請款）" : ""}</Button>} />}
                 {me.isAdmin && usesOfficeDocs(r.application_item) && <Button asChild variant="ghost" size="sm"><Link to="/factory-receipt/$id" params={{ id: r.id }}><Printer className="size-3.5" /> 收據</Link></Button>}
                 {me.isAdmin && r.stage !== "核准結案" && (r.stage === FACTORY_LOST_STAGE
                   ? <Button variant="ghost" size="sm" onClick={() => { if (window.confirm(`將「${r.factory_name}」恢復為進行中？`)) setLost.mutate({ id: r.id, lost: false }); }}><RotateCcw className="size-3.5" /> 恢復案件</Button>

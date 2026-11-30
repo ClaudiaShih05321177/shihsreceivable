@@ -51,14 +51,14 @@ const Area = ({ v }: { v: string }) => (
   <span contentEditable suppressContentEditableWarning className="rounded-sm outline-none hover:bg-accent/60 focus:bg-accent/60 focus:ring-1 focus:ring-ring print:bg-transparent print:ring-0">{v}</span>
 );
 
-function TermsToolbar({ id, cfg, canEdit }: { id: string; cfg: QuoteTermsConfig; canEdit: boolean }) {
+function TermsToolbar({ id, cfg, raw, canEdit }: { id: string; cfg: QuoteTermsConfig; raw: unknown; canEdit: boolean }) {
   const qc = useQueryClient();
   const [c, setC] = useState(cfg);
   const [extraDraft, setExtraDraft] = useState("");
   useEffect(() => setC(cfg), [cfg]);
   const save = useMutation({
     mutationFn: async (next: QuoteTermsConfig) => {
-      const { error } = await supabase.rpc("set_factory_quote_terms", { _id: id, _terms: next });
+      const { error } = await supabase.rpc("set_factory_quote_terms", { _id: id, _terms: { ...(raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}), ...next } });
       if (error) throw error;
     },
     onSuccess: () => { toast.success("條款已儲存"); qc.invalidateQueries({ queryKey: ["factory_registrations"] }); },
@@ -119,7 +119,7 @@ function FactoryDocPage() {
           <Button onClick={() => window.print()}><Printer /> 列印 / 存成 PDF</Button>
         </div>
       </div>
-      {isQuote && <TermsToolbar id={r.id} cfg={termsCfg} canEdit={canManageFactoryProgress(me)} />}
+      {isQuote && <TermsToolbar id={r.id} cfg={termsCfg} raw={r.quote_terms} canEdit={canManageFactoryProgress(me)} />}
       <article className="mx-auto max-w-[760px] bg-card p-10 text-base leading-8 shadow print:max-w-none print:p-0 print:shadow-none">
         <header className="text-center">
           <h1 className="font-serif text-3xl font-bold tracking-[0.5em]">{isQuote ? "報價單" : "請款單"}</h1>

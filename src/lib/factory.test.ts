@@ -125,3 +125,22 @@ describe("C 代號註銷案", () => {
     expect(officeReceiptRows(r)).toEqual([{ label: "工商代辦費", amount: 9000 }, { label: "規費", amount: 300 }]);
   });
 });
+
+import { billingStatus, readBilling, withBilling } from "./factory";
+describe("勤豐立帳", () => {
+  const base = { quote_amount: 100000, deposit_invoice_amount: 50000, deposit_received_amount: 0, final_invoice_amount: 55000, government_fee: 0, other_fee: 0, final_received_amount: 0, invoice_type: "開發票" };
+  it("沒立帳是未請款；只立簽約金是簽約金已請款；兩段都立才是已請款", () => {
+    expect(billingStatus({ ...base, quote_terms: {} })).toBe("未請款");
+    const t1 = withBilling({}, "簽約金", { date: "2026-11-30", invoice_no: "AB12345678" });
+    expect(billingStatus({ ...base, quote_terms: t1 })).toBe("簽約金已請款");
+    expect(billingStatus({ ...base, quote_terms: withBilling(t1, "尾款", { date: "2026-12-05" }) })).toBe("已請款");
+  });
+  it("沒有簽約金的案件只要立尾款就是已請款", () => {
+    expect(billingStatus({ ...base, deposit_invoice_amount: 0, quote_terms: withBilling({}, "尾款", { date: "2026-11-30" }) })).toBe("已請款");
+  });
+  it("立帳保留報價條款設定，取消立帳會移除", () => {
+    const t = withBilling({ park: true }, "尾款", { date: "2026-11-30" });
+    expect(t["park"]).toBe(true);
+    expect(readBilling(withBilling(t, "尾款", null))).toEqual({});
+  });
+});

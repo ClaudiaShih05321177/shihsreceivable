@@ -153,3 +153,36 @@ export function officeReceiptRows(r: ProjectArLike): { label: string; amount: nu
     ...extraFees(r.extra_fees),
   ].filter((x) => x.amount);
 }
+
+/** 勤豐立帳（開完發票才立帳）：存於 quote_terms.__billing，不需改資料表。 */
+export const BILLING_STAGES = ["簽約金", "尾款"] as const;
+export type BillingStage = (typeof BILLING_STAGES)[number];
+export type BillingEntry = { date: string; invoice_no?: string | undefined; note?: string | undefined };
+export type FactoryBilling = Partial<Record<BillingStage, BillingEntry>>;
+export function readBilling(terms: unknown): FactoryBilling {
+  const b = terms && typeof terms === "object" ? (terms as Record<string, unknown>)["__billing"] : null;
+  if (!b || typeof b !== "object") return {};
+  const out: FactoryBilling = {};
+  for (const s of BILLING_STAGES) {
+    const e = (b as Record<string, unknown>)[s] as BillingEntry | undefined;
+    if (e && typeof e === "object" && typeof e.date === "string" && e.date) out[s] = { date: e.date, invoice_no: e.invoice_no || undefined, note: e.note || undefined };
+  }
+  return out;
+}
+/** 寫回立帳資料，保留其他報價條款設定；entry 為 null 表示取消立帳。 */
+export function withBilling(terms: unknown, stage: BillingStage, entry: BillingEntry | null): Record<string, unknown> {
+  const base = terms && typeof terms === "object" && !Array.isArray(terms) ? { ...(terms as Record<string, unknown>) } : {};
+  const billing: FactoryBilling = { ...readBilling(terms) };
+  if (entry) billing[stage] = entry; else delete billing[stage];
+  base["__billing"] = billing;
+  return base;
+}
+/** 需要立帳的階段：有簽約金時分簽約金、尾款兩次；否則只立尾款（全額）。 */
+export const billingStagesFor = (r: ProjectArLike) =>
+  (depositDue(r.deposit_invoice_amount, r.invoice_type) > 0 ? BILLING_STAGES : (["尾款"] as const)) as readonly BillingStage[];
+export function billingStatus(r: ProjectArLike & { quote_terms?: unknown }): "未請款" | "簽約金已請款" | "已請款" {
+  const b = readBilling(r.quote_terms);
+  const need = billingStagesFor(r);
+  if (need.every((s) => b[s])) return "已請款";
+  return b["簽約金"] ? "簽約金已請款" : "未請款";
+}

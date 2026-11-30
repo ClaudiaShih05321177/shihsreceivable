@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Printer, ExternalLink, FileText, HandCoins, Receipt, Search } from "lucide-react";
+import { Printer, ExternalLink, FileText, HandCoins, ClipboardCheck, Receipt, Search } from "lucide-react";
 import { useState } from "react";
 
+import { FactoryBillingDialog } from "@/components/ar/factory-billing-dialog";
 import { FactoryPaymentDialog } from "@/components/ar/factory-payment-dialog";
 import { FactoryFormDialog } from "@/components/ar/factory-form-dialog";
 import { Money, PageHeader } from "@/components/ar/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { usesOfficeDocs, factoryYearStats, isFactoryClosed, depositDue, finalDue, issuesInvoice, projectArStatus, projectOutstanding } from "@/lib/factory";
+import { billingStatus, readBilling, usesOfficeDocs, factoryYearStats, isFactoryClosed, depositDue, finalDue, issuesInvoice, projectArStatus, projectOutstanding } from "@/lib/factory";
 import { factoryRegistrationsQuery, meQuery } from "@/lib/queries";
 import { formatDate } from "@/lib/receivables";
 import { cn } from "@/lib/utils";
@@ -28,16 +29,18 @@ export const Route = createFileRoute("/_authenticated/_shell/factory-receivables
   component: FactoryReceivablesPage,
 });
 
+const FACTORY_LOST = "未成交結案";
 const EINVOICE_URL = "https://www.einvoice.nat.gov.tw/";
 
 function FactoryReceivablesPage() {
   const { data: rows } = useSuspenseQuery(factoryRegistrationsQuery);
   const { data: me } = useSuspenseQuery(meQuery);
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<"closed" | "open" | "paid">("closed");
+  const [tab, setTab] = useState<"unbilled" | "closed" | "open" | "paid">("closed");
   const [statYear, setStatYear] = useState(new Date().getFullYear());
   const stats = factoryYearStats(rows, statYear);
   const inTab = (r: (typeof rows)[number], t: typeof tab) =>
+    t === "unbilled" ? r.stage !== FACTORY_LOST && billingStatus(r) !== "已請款" && projectOutstanding(r) > 0 :
     t === "open" ? !isFactoryClosed(r.stage) : r.stage === "核准結案" && (t === "paid" ? projectOutstanding(r) <= 0 : projectOutstanding(r) > 0);
   const countOf = (t: typeof tab) => rows.filter((r) => inTab(r, t)).length;
   const showOpen = tab === "open";
@@ -80,18 +83,20 @@ function FactoryReceivablesPage() {
         <Input placeholder="搜尋廠名、公司名稱、統編、申辦項目、PO…" value={q} onChange={(e) => setQ(e.target.value)} className="bg-card pl-9" />
       </div>
       <div className="mb-4 flex gap-2">
+        <Button size="sm" variant={tab === "unbilled" ? "default" : "outline"} onClick={() => setTab("unbilled")}>待請款 {countOf("unbilled")}</Button>
         <Button size="sm" variant={tab === "closed" ? "default" : "outline"} onClick={() => setTab("closed")}>已結案待收 {countOf("closed")}</Button>
         <Button size="sm" variant={tab === "open" ? "default" : "outline"} onClick={() => setTab("open")}>進行中 {countOf("open")}</Button>
         <Button size="sm" variant={tab === "paid" ? "default" : "outline"} onClick={() => setTab("paid")}>已收清 {countOf("paid")}</Button>
       </div>
       </div>
       <div className="grid gap-3">
-        {base.length === 0 && <div className="ledger-card py-10 text-center text-sm text-muted-foreground">{showOpen ? "沒有進行中的案件" : tab === "paid" ? "尚無已收清的案件" : "沒有待收款的結案案件"}</div>}
+        {base.length === 0 && <div className="ledger-card py-10 text-center text-sm text-muted-foreground">{showOpen ? "沒有進行中的案件" : tab === "paid" ? "尚無已收清的案件" : tab === "unbilled" ? "沒有待請款的案件" : "沒有待收款的結案案件"}</div>}
         {false && <div className="ledger-card py-10 text-center text-sm text-muted-foreground">尚無案件，請先到工廠登記進度新增</div>}
         {base.length > 0 && filtered.length === 0 && <div className="ledger-card py-10 text-center text-sm text-muted-foreground">找不到符合「{q}」的案件</div>}
         {filtered.map((r) => {
           const status = projectArStatus(r);
           const left = projectOutstanding(r);
+          const bill = billingStatus(r);
           const name = <span className="font-medium">{r.factory_name}</span>;
           return (
             <div key={r.id} className="ledger-card grid gap-3 p-4">
@@ -101,6 +106,10 @@ function FactoryReceivablesPage() {
                     <FactoryFormDialog record={r} focus="ar" trigger={<button type="button" className="text-left text-primary underline-offset-4 hover:underline" aria-label={`修改 ${r.factory_name} 帳款`}>{name}</button>} />
                   ) : name}
                   <div className="text-xs text-muted-foreground">{[r.application_item, r.invoice_type].filter(Boolean).join(" · ")}</div>
+                  <div className="mt-1 flex flex-wrap gap-1 text-xs">
+                    <span className={cn("rounded-full px-2 py-0.5 font-medium", bill === "已請款" ? "bg-primary/10 text-primary" : bill === "未請款" ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning")}>{bill}</span>
+                    {Object.entries(readBilling(r.quote_terms)).map(([s, e]) => <span key={s} className="text-muted-foreground">{s}立帳 {formatDate(e.date)}{e.invoice_no ? ` · ${e.invoice_no}` : ""}</span>)}
+                  </div>
                 </div>
                 <div className="shrink-0 text-right">
                   <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", left <= 0 ? "bg-primary/10 text-primary" : "bg-warning/15 text-warning")}>{status}</span>
@@ -117,6 +126,7 @@ function FactoryReceivablesPage() {
               {r.ar_notes && <p className="text-sm text-muted-foreground">{r.ar_notes}</p>}
               {me.isAdmin && (
                 <div className="flex flex-wrap gap-1 border-t pt-2">
+                  <FactoryBillingDialog record={r} trigger={<Button size="sm" variant={bill === "已請款" ? "ghost" : "default"}><ClipboardCheck className="size-3.5" /> 立帳</Button>} />
                   {left > 0 ? <FactoryPaymentDialog record={r} trigger={<Button size="sm" variant="outline"><HandCoins className="size-3.5" /> 登帳</Button>} /> : <span className="self-center px-2 text-xs text-muted-foreground">已收訖</span>}
                   <Button asChild variant="ghost" size="sm"><Link to="/factory-doc/$id" params={{ id: r.id }} search={{ type: "quote", stage: "尾款" }}><FileText className="size-3.5" /> 報價單</Link></Button>
                   <Button asChild variant="ghost" size="sm"><Link to="/factory-doc/$id" params={{ id: r.id }} search={{ type: "invoice", stage: status === "簽約金待收" ? "訂金" : "尾款" }}><Receipt className="size-3.5" /> 請款單</Link></Button>
