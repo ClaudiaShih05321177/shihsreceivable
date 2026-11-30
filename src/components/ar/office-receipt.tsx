@@ -3,8 +3,6 @@ import { RocDateInput } from "@/components/ar/roc-date-input";
 import { OFFICE } from "@/lib/billing";
 import { formatDate, formatTWD } from "@/lib/receivables";
 
-const receiptSeal = { url: "/seals/receipt-seal-transparent.png" };
-
 /** 事務所收據：一張 A4 上下兩聯（客戶收執聯／事務所存查聯），第一聯填的統編與日期同步到第二聯。 */
 export function OfficeReceipt({ customerName, defaultTaxId, caseLabel, rows }: { customerName: string; defaultTaxId: string; caseLabel: string; rows: { label: string; amount: number }[] }) {
   const [date, setDate] = useState("");
@@ -33,7 +31,7 @@ export function OfficeReceipt({ customerName, defaultTaxId, caseLabel, rows }: {
         <tbody>{rows.map((r, i) => <tr key={`${r.label}-${i}`}><td className="py-1">{r.label}</td><td className="py-1 text-right font-mono">{formatTWD(r.amount)}</td></tr>)}</tbody>
         <tfoot><tr className="border-t border-foreground text-lg font-bold"><td className="py-1">合計</td><td className="py-1 text-right font-mono">{formatTWD(total)}</td></tr></tfoot>
       </table>
-      <div className="flex flex-col items-center"><span className="self-start text-sm">收款章：</span><img src={receiptSeal.url} alt="事務所收據章" style={{ width: "4.43cm", height: "auto", maxWidth: "none", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} className="mt-1 object-contain" /></div>
+      <div className="flex flex-col items-center"><span className="self-start text-sm">收款章：</span><div aria-hidden="true" className="mt-1 h-[3cm] w-[4.5cm]" /></div>
     </div>
   </section>;
   return <article className="mx-auto max-w-[720px] bg-card text-base leading-7 shadow print:max-w-none print:shadow-none">
