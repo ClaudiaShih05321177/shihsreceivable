@@ -251,9 +251,11 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
           {form.customer_id && (
             <div className="grid gap-2">
               <Label htmlFor="f-code">客戶代碼（派案）</Label>
-              <Input id="f-code" value={form.customer_code} onChange={(e) => set({ customer_code: e.target.value })} placeholder="尚未編碼" maxLength={40} readOnly={!!filing?.invoice_id} />
+              <Input id="f-code" value={form.customer_code} onChange={(e) => set({ customer_code: e.target.value })} placeholder="尚未編碼" maxLength={40} />
               {<p className="text-xs text-muted-foreground">
-                {form.customer_id === NEW
+                {filing?.invoice_id
+                  ? "已立帳仍可改代碼（例如註銷後改成 C 代號），儲存後同步更新客戶資料；帳款不受影響。"
+                  : form.customer_id === NEW
                   ? "新設立案件先存在案件上；之後用統編建立或選擇客戶時會一併寫入客戶資料。"
                   : staff
                     ? `派給會計專員 ${staff}，儲存後同步更新客戶資料。`
