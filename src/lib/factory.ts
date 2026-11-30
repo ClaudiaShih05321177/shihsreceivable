@@ -127,3 +127,29 @@ export function factoryYearStats<T extends ProjectArLike & { stage: string; appr
     outstanding: hit.reduce((s, r) => s + projectOutstanding(r), 0),
   };
 }
+
+/** C 代號註銷案：工廠註銷要跑環保、用勤豐單據；公司註銷免跑環保、用事務所請款單與收據。 */
+export const CANCEL_KINDS = ["工廠註銷", "公司註銷"] as const;
+export type CancelKind = (typeof CANCEL_KINDS)[number];
+export const cancelKind = (item: string | null | undefined): CancelKind | null =>
+  CANCEL_KINDS.find((k) => (item ?? "").trim() === k) ?? null;
+/** 公司註銷的單據抬頭改用事務所。 */
+export const usesOfficeDocs = (item: string | null | undefined) => cancelKind(item) === "公司註銷";
+export const envModeForCancel = (k: CancelKind) => (k === "工廠註銷" ? "需跑環保" : "免跑環保");
+/** C 開頭（不含 CF）為註銷案客戶代碼。 */
+export const isCancelCode = (code: string | null | undefined) => /^\s*C(?!F)/i.test(code ?? "");
+/** 下一個 C 代號：取 C 後主號最大值 +1，兩位數補零（C01、C02…）。 */
+export function nextCancelCode(codes: (string | null | undefined)[]): string {
+  let max = 0;
+  for (const c of codes) { const m = /^C(\d+)/i.exec((c ?? "").trim()); if (m) max = Math.max(max, Number(m[1])); }
+  return `C${String(max + 1).padStart(2, "0")}`;
+}
+/** 事務所收據項目（公司註銷）：顧問費（折扣後）、規費、其他費用、自訂費用。 */
+export function officeReceiptRows(r: ProjectArLike): { label: string; amount: number }[] {
+  return [
+    { label: "工商代辦費", amount: netQuote(r) },
+    { label: "規費", amount: n(r.government_fee) },
+    { label: "其他費用", amount: n(r.other_fee) },
+    ...extraFees(r.extra_fees),
+  ].filter((x) => x.amount);
+}

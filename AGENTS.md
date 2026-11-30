@@ -58,3 +58,5 @@ use the editor.
 - Members open /invoices, /filings, /customers; MN also opens /factory, inserts nonfinancial cases via RLS and changes progress via an MN/admin-checked RPC. Why: case access must not permit financial edits.
 - Combined billing/payment: selected invoices print via `/statement-combined?ids=`; combined payments split by tested `allocateCombined` in `src/lib/combined.ts` (one payment row per invoice, fee on first, excess on last). Why: keeps per-invoice ledgers intact.
 - 勤豐 customers live in `public.factory_customers` (separate from bookkeeping `customers`), readable/editable by admin, MN or CA via `can_use_factory_customers()`, delete admin-only. Why: 勤豐 client list must not mix with bookkeeping fees or staff scoping.
+- C-code cancellation cases (工廠註銷/公司註銷) are factory_registrations rows identified by `application_item`, rules in `src/lib/factory.ts` (cancelKind/usesOfficeDocs/nextCancelCode); 公司註銷 prints OFFICE letterhead docs and `/factory-receipt/$id`. Why: no schema change, and C codes stay in the 勤豐 roster apart from CF.
+- All office receipts render through `OfficeReceipt` (two copies on one A4: 客戶收執聯／事務所存查聯). Why: one receipt layout.

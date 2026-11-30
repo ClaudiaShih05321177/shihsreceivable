@@ -104,3 +104,24 @@ describe("factoryYearStats", () => {
     expect(s.fee).toBe(100000);
   });
 });
+
+import { cancelKind, envModeForCancel, isCancelCode, nextCancelCode, officeReceiptRows, usesOfficeDocs } from "./factory";
+describe("C 代號註銷案", () => {
+  it("工廠註銷跑環保用勤豐單據，公司註銷免環保用事務所單據", () => {
+    expect(envModeForCancel("工廠註銷")).toBe("需跑環保");
+    expect(envModeForCancel("公司註銷")).toBe("免跑環保");
+    expect(usesOfficeDocs("公司註銷")).toBe(true);
+    expect(usesOfficeDocs("工廠註銷")).toBe(false);
+    expect(cancelKind("工廠登記")).toBeNull();
+  });
+  it("C 代號與 CF 分開，下一號從 C01 起", () => {
+    expect(isCancelCode("C03")).toBe(true);
+    expect(isCancelCode("CF571")).toBe(false);
+    expect(nextCancelCode(["CF712", "C02", "C09"])).toBe("C10");
+    expect(nextCancelCode(["CF712"])).toBe("C01");
+  });
+  it("事務所收據列出折扣後代辦費與規費", () => {
+    const r = { quote_amount: 10000, discount: 1000, deposit_invoice_amount: 0, deposit_received_amount: 0, final_invoice_amount: 0, government_fee: 300, other_fee: 0, final_received_amount: 0, extra_fees: [] };
+    expect(officeReceiptRows(r)).toEqual([{ label: "工商代辦費", amount: 9000 }, { label: "規費", amount: 300 }]);
+  });
+});

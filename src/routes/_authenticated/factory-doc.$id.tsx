@@ -12,6 +12,8 @@ import { canManageFactoryProgress } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { buildQuoteTerms, ENV_TERM_OPTIONS, INVOICE_STAGES, invoiceSummary, KINFENG, PAYMENT_TERM_OPTIONS, quoteSummary, readQuoteTerms, subtotalLabel, type InvoiceStage, type QuoteTermsConfig } from "@/lib/factory-docs";
 import { factoryRegistrationsQuery, meQuery } from "@/lib/queries";
+import { OFFICE } from "@/lib/billing";
+import { usesOfficeDocs } from "@/lib/factory";
 import { formatDate, formatTWD, todayISO } from "@/lib/receivables";
 
 type DocSearch = { type: "quote" | "invoice"; stage: InvoiceStage };
@@ -96,6 +98,10 @@ function FactoryDocPage() {
   const cell = "border border-foreground px-2 py-2";
   const termsCfg = readQuoteTerms(r.quote_terms, r.env_mode);
   const terms = buildQuoteTerms(termsCfg);
+  const office = usesOfficeDocs(r.application_item);
+  const issuer = office
+    ? { name: OFFICE.name, taxId: OFFICE.taxId, address: OFFICE.address, phoneLine: OFFICE.phone, bank: OFFICE.bank, accountName: OFFICE.accountName, bankCode: OFFICE.bankCode, account: OFFICE.account, large: "/seals/office-seal-large.png", small: "/seals/office-seal-small-v3.png", seal: "事務所" }
+    : { name: KINFENG.name, taxId: KINFENG.taxId, address: KINFENG.address, phoneLine: `電話：${KINFENG.phone}　傳真：${KINFENG.fax}`, bank: KINFENG.bank, accountName: KINFENG.accountName, bankCode: KINFENG.bankCode, account: KINFENG.account, large: kinfengSealLarge.url, small: kinfengSealSmall.url, seal: "勤豐工商" };
 
   return (
     <div className="min-h-screen bg-muted/40 py-8 print:bg-background print:py-0">
@@ -118,9 +124,9 @@ function FactoryDocPage() {
         <header className="text-center">
           <h1 className="font-serif text-3xl font-bold tracking-[0.5em]">{isQuote ? "報價單" : "請款單"}</h1>
           <p className="tracking-widest">{isQuote ? "Quotation" : "INVOICE"}</p>
-          <p className="text-lg font-medium">{KINFENG.name}</p>
-          <p className="text-base">統一編號：{KINFENG.taxId}　地址：{KINFENG.address}</p>
-          <p className="text-base">電話：{KINFENG.phone}　傳真：{KINFENG.fax}</p>
+          <p className="text-lg font-medium">{issuer.name}</p>
+          <p className="text-base">統一編號：{issuer.taxId}　地址：{issuer.address}</p>
+          <p className="text-base">{issuer.phoneLine}</p>
         </header>
         <p className="mt-2 text-right">日期：<input className="w-28 bg-transparent text-right outline-none" aria-label="單據日期" defaultValue={formatDate(todayISO())} suppressHydrationWarning /></p>
         <table className="mt-2 w-full table-fixed border-collapse text-base">
@@ -164,21 +170,21 @@ function FactoryDocPage() {
             <p className="mt-2 text-base">聯絡人：{KINFENG.contact}{termsCfg.payment === "預付50%＋尾款" ? "　　報價單回傳後本司會開立預付金額之發票及請款單" : ""}</p>
             <div className="mt-8 grid grid-cols-2 gap-6 text-base">
               <div className="h-44 border border-foreground p-2">訂購廠商簽章確認</div>
-              <div className="flex h-44 flex-col border border-foreground p-2"><span>承辦公司簽章</span><div className="mt-2 flex min-w-0 items-end justify-center gap-2 print:gap-3"><img src={kinfengSealLarge.url} alt="勤豐工商大章" className="block h-auto w-[min(2.62cm,55%)] max-w-none shrink print:w-[2.62cm] print:shrink-0" /><img src={kinfengSealSmall.url} alt="勤豐工商小章" className="block h-auto w-[min(1.64cm,34%)] max-w-none shrink print:w-[1.64cm] print:shrink-0" /></div></div>
+              <div className="flex h-44 flex-col border border-foreground p-2"><span>承辦公司簽章</span><div className="mt-2 flex min-w-0 items-end justify-center gap-2 print:gap-3"><img src={issuer.large} alt={`${issuer.seal}大章`} className="block h-auto w-[min(2.62cm,55%)] max-w-none shrink print:w-[2.62cm] print:shrink-0" /><img src={issuer.small} alt={`${issuer.seal}小章`} className="block h-auto w-[min(1.64cm,34%)] max-w-none shrink print:w-[1.64cm] print:shrink-0" /></div></div>
             </div>
           </>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-6 text-base">
             <div>
               <p className="font-medium">匯款資料：</p>
-              <p>{KINFENG.bank}</p>
-              <p>戶名：{KINFENG.accountName}</p>
-              <p>總行代號：{KINFENG.bankCode}</p>
-              <p>帳號：{KINFENG.account}</p>
-              <p>支票抬頭請開：{KINFENG.accountName}</p>
+              <p>{issuer.bank}</p>
+              <p>戶名：{issuer.accountName}</p>
+              <p>總行代號：{issuer.bankCode}</p>
+              <p>帳號：{issuer.account}</p>
+              <p>支票抬頭請開：{issuer.accountName}</p>
               <p>付款條件：請款後30日內。</p>
             </div>
-            <div className="flex h-44 flex-col border border-foreground p-2"><span>承辦公司簽章</span><div className="mt-2 flex min-w-0 items-end justify-center gap-2 print:gap-3"><img src={kinfengSealLarge.url} alt="勤豐工商大章" className="block h-auto w-[min(2.62cm,55%)] max-w-none shrink print:w-[2.62cm] print:shrink-0" /><img src={kinfengSealSmall.url} alt="勤豐工商小章" className="block h-auto w-[min(1.64cm,34%)] max-w-none shrink print:w-[1.64cm] print:shrink-0" /></div></div>
+            <div className="flex h-44 flex-col border border-foreground p-2"><span>承辦公司簽章</span><div className="mt-2 flex min-w-0 items-end justify-center gap-2 print:gap-3"><img src={issuer.large} alt={`${issuer.seal}大章`} className="block h-auto w-[min(2.62cm,55%)] max-w-none shrink print:w-[2.62cm] print:shrink-0" /><img src={issuer.small} alt={`${issuer.seal}小章`} className="block h-auto w-[min(1.64cm,34%)] max-w-none shrink print:w-[1.64cm] print:shrink-0" /></div></div>
           </div>
         )}
       </article>

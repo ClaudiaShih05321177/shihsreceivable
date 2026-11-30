@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { isCancelCode } from "@/lib/factory";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { lookupCompany } from "@/lib/company-lookup.functions";
@@ -39,8 +40,9 @@ function FactoryCustomersPage() {
   const { data: me } = useSuspenseQuery(meQuery);
   const qc = useQueryClient();
   const [q, setQ] = useState("");
+  const [tab, setTab] = useState<"all" | "cf" | "c">("all");
   const key = q.trim().toLowerCase();
-  const shown = [...rows.filter((r) => r.customer_code?.trim()).reverse(), ...rows.filter((r) => !r.customer_code?.trim())].filter((r) => `${r.customer_code ?? ""} ${r.name} ${r.tax_id ?? ""} ${r.responsible_person ?? ""} ${r.address ?? ""} ${r.last_change_year ?? ""} ${r.notes ?? ""}`.toLowerCase().includes(key));
+  const shown = [...rows.filter((r) => r.customer_code?.trim()).reverse(), ...rows.filter((r) => !r.customer_code?.trim())].filter((r) => tab === "all" || (tab === "c" ? isCancelCode(r.customer_code) : !isCancelCode(r.customer_code))).filter((r) => `${r.customer_code ?? ""} ${r.name} ${r.tax_id ?? ""} ${r.responsible_person ?? ""} ${r.address ?? ""} ${r.last_change_year ?? ""} ${r.notes ?? ""}`.toLowerCase().includes(key));
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("factory_customers").delete().eq("id", id);
@@ -53,6 +55,11 @@ function FactoryCustomersPage() {
     <>
       <PageHeader eyebrow="勤豐工商顧問有限公司" title="客戶資料" description={`共 ${rows.length} 位客戶 · 依客戶代碼由新到舊排序`} actions={<CustomerDialog trigger={<Button><Plus /> 新增客戶</Button>} />} />
       <div className="sticky-bar">
+<div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="客戶分類">
+        {([["all", "全部"], ["cf", "CF 工廠客戶"], ["c", "C 註銷案件"]] as const).map(([k, l]) => (
+          <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{l}（{rows.filter((r) => k === "all" || (k === "c" ? isCancelCode(r.customer_code) : !isCancelCode(r.customer_code))).length}）</Button>
+        ))}
+      </div>
 <div className="relative mb-5">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input placeholder="搜尋客戶代碼、名稱、統編、負責人、地址…" value={q} onChange={(e) => setQ(e.target.value)} className="bg-card pl-9" />
@@ -132,7 +139,7 @@ function CustomerDialog({ record, trigger }: { record?: FactoryCustomer; trigger
         <DialogHeader><DialogTitle>{record ? "編輯客戶" : "新增客戶"}</DialogTitle></DialogHeader>
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            {field("customer_code", "客戶代碼", { maxLength: 40, placeholder: "例：KF01" })}
+            {field("customer_code", "客戶代碼", { maxLength: 40, placeholder: "例：CF01；註銷案用 C01" })}
             {field("name", "客戶名稱 *", { required: true, maxLength: 120 })}
             <div className="space-y-1.5">
               <Label htmlFor="fc-tax_id">統一編號</Label>

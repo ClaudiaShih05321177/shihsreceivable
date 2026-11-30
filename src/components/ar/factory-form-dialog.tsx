@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { lookupCompany } from "@/lib/company-lookup.functions";
-import { extraFees, type ExtraFee, INVOICE_TYPES, autoFinalInvoice, contractTotal, depositTaxSplit, issuesInvoice, ENV_MODES, FACTORY_STAGES, factoryInitialStage, finalDue, needsEnv, envOnly, netQuote, stageFromDates } from "@/lib/factory";
+import { extraFees, type ExtraFee, INVOICE_TYPES, autoFinalInvoice, contractTotal, depositTaxSplit, issuesInvoice, ENV_MODES, FACTORY_STAGES, factoryInitialStage, finalDue, needsEnv, envOnly, netQuote, stageFromDates, CANCEL_KINDS, cancelKind, envModeForCancel, nextCancelCode } from "@/lib/factory";
 import { meQuery, type FactoryRegistration } from "@/lib/queries";
 import type { Database } from "@/integrations/supabase/types";
 import { canManageFactoryProgress } from "@/lib/permissions";
@@ -179,7 +179,17 @@ export function FactoryFormDialog({ trigger, record, focus = "progress" }: { tri
                 if (c?.address && !form.factory_address.trim()) setForm((f) => ({ ...f, factory_address: c.address ?? "" }));
               }} />
             </div>
-            {text("application_item", "申辦項目", "例：工廠登記、變更登記")}
+            <div className="grid gap-2">
+              <Label htmlFor="fr-application_item">申辦項目</Label>
+              <Input id="fr-application_item" value={form.application_item} onChange={(e) => set("application_item", e.target.value)} placeholder="例：工廠登記、變更登記" />
+              <div className="flex flex-wrap gap-1">{CANCEL_KINDS.map((k) => (
+                <Button key={k} type="button" size="sm" variant={cancelKind(form.application_item) === k ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => {
+                  setForm((f) => ({ ...f, application_item: k, env_mode: record ? f.env_mode : envModeForCancel(k) }));
+                  if (!matched) setNewCode(nextCancelCode(customers.map((c) => c.customer_code)));
+                }}>{k}（C）</Button>
+              ))}</div>
+              {cancelKind(form.application_item) && <p className="text-xs text-muted-foreground">{cancelKind(form.application_item) === "公司註銷" ? "公司註銷：免跑環保，請款單與收據用事務所抬頭" : "工廠註銷：要跑環保，用勤豐報價單與請款單"}</p>}
+            </div>
             <div className="grid gap-2 sm:col-span-2"><Label htmlFor="fr-factory_address">工廠地址</Label><Input id="fr-factory_address" value={form.factory_address} onChange={(e) => set("factory_address", e.target.value)} placeholder="例：新竹市東區…" /></div>
             <div className="grid gap-2 sm:col-span-2"><Label htmlFor="fr-status_note">Status</Label><Textarea id="fr-status_note" rows={4} value={form.status_note} onChange={(e) => set("status_note", e.target.value)} placeholder="自由輸入目前狀況，例：等補件" /></div>
             {text("contact", "聯絡人", "姓名／電話")}

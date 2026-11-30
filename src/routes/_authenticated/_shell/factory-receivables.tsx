@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, FileText, HandCoins, Receipt, Search } from "lucide-react";
+import { Printer, ExternalLink, FileText, HandCoins, Receipt, Search } from "lucide-react";
 import { useState } from "react";
 
 import { FactoryPaymentDialog } from "@/components/ar/factory-payment-dialog";
@@ -8,7 +8,7 @@ import { FactoryFormDialog } from "@/components/ar/factory-form-dialog";
 import { Money, PageHeader } from "@/components/ar/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { factoryYearStats, isFactoryClosed, depositDue, finalDue, issuesInvoice, projectArStatus, projectOutstanding } from "@/lib/factory";
+import { usesOfficeDocs, factoryYearStats, isFactoryClosed, depositDue, finalDue, issuesInvoice, projectArStatus, projectOutstanding } from "@/lib/factory";
 import { factoryRegistrationsQuery, meQuery } from "@/lib/queries";
 import { formatDate } from "@/lib/receivables";
 import { cn } from "@/lib/utils";
@@ -120,6 +120,7 @@ function FactoryReceivablesPage() {
                   {left > 0 ? <FactoryPaymentDialog record={r} trigger={<Button size="sm" variant="outline"><HandCoins className="size-3.5" /> 登帳</Button>} /> : <span className="self-center px-2 text-xs text-muted-foreground">已收訖</span>}
                   <Button asChild variant="ghost" size="sm"><Link to="/factory-doc/$id" params={{ id: r.id }} search={{ type: "quote", stage: "尾款" }}><FileText className="size-3.5" /> 報價單</Link></Button>
                   <Button asChild variant="ghost" size="sm"><Link to="/factory-doc/$id" params={{ id: r.id }} search={{ type: "invoice", stage: status === "簽約金待收" ? "訂金" : "尾款" }}><Receipt className="size-3.5" /> 請款單</Link></Button>
+                  {usesOfficeDocs(r.application_item) && <Button asChild variant="ghost" size="sm"><Link to="/factory-receipt/$id" params={{ id: r.id }}><Printer className="size-3.5" /> 收據</Link></Button>}
                   {issuesInvoice(r.invoice_type) && <Button asChild variant="ghost" size="sm"><a href={EINVOICE_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3.5" /> 開發票</a></Button>}
                 </div>
               )}
