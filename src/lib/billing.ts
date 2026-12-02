@@ -13,6 +13,18 @@ export const OFFICE = {
   note: "PS：自即日起因銀行交換票據需3天兌現，如用票據支付，票據日期請開繳費日三天前的日期，以免耽誤到您繳稅的時間，或用現金支付或匯款，謝謝！",
 };
 
+/** 請款單署名：成員自訂（例如「王小姐」），未設定或空白時顯示全名。 */
+export function statementSignature(statementName: string | null | undefined, displayName: string): string {
+  const s = (statementName ?? "").trim();
+  return s || displayName;
+}
+
+/** 取姓氏加稱謂，例如「李瓊如」＋「小姐」→「李小姐」。 */
+export function surnameWithTitle(name: string | null | undefined, title: string): string {
+  const n = (name ?? "").trim();
+  return n ? `${n[0]}${title}` : "";
+}
+
 type CustomerLike = { id: string; billing_type?: string | null; bookkeeping_fee: number | string; stationery_fee: number | string; settlement_fee: number | string };
 type InvoiceLike = { id: string; customer_id: string; period_year: number | null; period_month: number | null; period_label: string | null; amount: number | string; credit_applied?: number; payments?: { amount: number | string }[] | null };
 

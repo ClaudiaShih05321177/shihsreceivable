@@ -38,6 +38,7 @@ export const meQuery = queryOptions({
       id: user.id,
       email: user.email ?? "",
       displayName: profile.data?.display_name ?? user.email ?? "",
+      statementName: (profile.data?.["statement_name"] as string | null | undefined) ?? null,
       roles: roleList,
       staffCode: (profile.data?.staff_code as string | null | undefined) ?? null,
       mustChangePassword: user.app_metadata?.["must_change_password"] === true,

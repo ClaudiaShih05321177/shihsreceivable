@@ -29,7 +29,7 @@ export function FactoryBillingDialog({ record: r, trigger }: { record: FactoryRe
     mutationFn: async (cancel: boolean) => {
       if (!cancel && !date) throw new Error("請填立帳日期");
       const terms = withBilling(r.quote_terms, stage, cancel ? null : { date, invoice_no: no.trim() || undefined });
-      const { error } = await supabase.from("factory_registrations").update({ quote_terms: terms as Json }).eq("id", r.id);
+      const { error } = await supabase.from("factory_registrations").update({ quote_terms: terms as NonNullable<Json> }).eq("id", r.id);
       if (error) throw error;
       return cancel;
     },

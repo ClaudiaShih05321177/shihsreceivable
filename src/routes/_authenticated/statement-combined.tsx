@@ -5,7 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { OFFICE } from "@/lib/billing";
+import { OFFICE, statementSignature } from "@/lib/billing";
 import { invoicesQuery, meQuery } from "@/lib/queries";
 import { feeLabel } from "@/lib/fee-labels";
 import { formatDate, formatTWD, itemEntries, outstanding, paidTotal, todayISO, type FeeItems , periodText, statementItemPrefix } from "@/lib/receivables";
@@ -52,7 +52,7 @@ function CombinedStatement() {
         <div className="mt-6 flex justify-between border-b border-foreground pb-2">
           <div>
             <p>TO：<input className="w-64 bg-transparent outline-none" aria-label="收件人" defaultValue={firstName} /></p>
-            <p>FROM：{me.displayName}</p>
+            <p>FROM：{statementSignature(me.statementName, me.displayName)}</p>
           </div>
           <p>DATE：<input className="w-28 bg-transparent outline-none" aria-label="單據日期" defaultValue={formatDate(todayISO())} suppressHydrationWarning /></p>
         </div>

@@ -5,7 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { OFFICE, priorBalance } from "@/lib/billing";
+import { OFFICE, priorBalance, statementSignature } from "@/lib/billing";
 import { customersQuery, invoiceQuery, invoicesQuery, meQuery } from "@/lib/queries";
 import { feeLabel } from "@/lib/fee-labels";
 import { formatDate, formatTWD, itemEntries, vatDue, type FeeItems, todayISO , periodText, statementItemPrefix } from "@/lib/receivables";
@@ -63,7 +63,7 @@ function StatementPage() {
         <div className="mt-6 flex justify-between border-b border-foreground pb-2">
           <div>
             <p>TO：{customer?.name ?? inv.customer?.name ?? "—"}</p>
-            <p>FROM：{me.displayName}</p>
+            <p>FROM：{statementSignature(me.statementName, me.displayName)}</p>
           </div>
           <p>DATE：<input className="w-28 bg-transparent outline-none" aria-label="單據日期" defaultValue={formatDate(todayISO())} suppressHydrationWarning /></p>
         </div>

@@ -43,6 +43,7 @@ set DB=
 for /f "usebackq delims=" %%c in (`docker ps --filter "name=supabase_db" --format "{{.Names}}"`) do set DB=%%c
 if not "%DB%"=="" (
   docker exec -i %DB% psql -U postgres -d postgres < drizzle\migrations\0064_payment_check_details.sql
+  if exist drizzle\migrations\0065_statement_signature.sql docker exec -i %DB% psql -U postgres -d postgres < drizzle\migrations\0065_statement_signature.sql
   docker exec %DB% psql -U postgres -d postgres -c "NOTIFY pgrst, 'reload schema';"
 )
 

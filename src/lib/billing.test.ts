@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { batchInvoiceDrafts, priorBalance } from "./billing";
+import { batchInvoiceDrafts, priorBalance, statementSignature, surnameWithTitle } from "./billing";
+
+describe("statementSignature", () => {
+  it("請款單顯示專員自訂的署名", () => {
+    expect(statementSignature("李小姐", "李瓊如")).toBe("李小姐");
+  });
+  it("未設定或只有空白時仍顯示全名", () => {
+    expect(statementSignature(null, "李瓊如")).toBe("李瓊如");
+    expect(statementSignature("   ", "李瓊如")).toBe("李瓊如");
+  });
+});
+
+describe("surnameWithTitle", () => {
+  it("取姓氏加稱謂", () => {
+    expect(surnameWithTitle("李瓊如", "小姐")).toBe("李小姐");
+    expect(surnameWithTitle(" 陳大頭 ", "先生")).toBe("陳先生");
+    expect(surnameWithTitle("", "小姐")).toBe("");
+  });
+});
 
 const c = (id: string, fee: number) => ({ id, bookkeeping_fee: fee, stationery_fee: 2500, settlement_fee: 6000 });
 const inv = (id: string, customer_id: string, m: number, amount: number, paid = 0) => ({ id, customer_id, period_year: 2026, period_month: m, period_label: null, amount, payments: paid ? [{ amount: paid }] : [] });

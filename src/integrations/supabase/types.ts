@@ -24,6 +24,7 @@ export type Database = {
           memo: string
           txn_date: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -69,6 +70,7 @@ export type Database = {
           tax_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           annual_extra_rate?: number | null
@@ -136,6 +138,7 @@ export type Database = {
           tax_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           contact_person?: string | null
@@ -189,7 +192,7 @@ export type Database = {
           env_approved_date: string | null
           env_filed_date: string | null
           env_mode: string
-          extra_fees: Json
+          extra_fees: NonNullable<Json>
           factory_address: string | null
           factory_name: string
           final_invoice_amount: number
@@ -203,12 +206,13 @@ export type Database = {
           other_fee: number
           po_number: string | null
           quote_amount: number
-          quote_terms: Json
+          quote_terms: NonNullable<Json>
           stage: string
           status_note: string | null
           tax_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           application_item?: string | null
           approved_date?: string | null
@@ -227,7 +231,7 @@ export type Database = {
           env_approved_date?: string | null
           env_filed_date?: string | null
           env_mode?: string
-          extra_fees?: Json
+          extra_fees?: NonNullable<Json>
           factory_address?: string | null
           factory_name: string
           final_invoice_amount?: number
@@ -241,7 +245,7 @@ export type Database = {
           other_fee?: number
           po_number?: string | null
           quote_amount?: number
-          quote_terms?: Json
+          quote_terms?: NonNullable<Json>
           stage?: string
           status_note?: string | null
           tax_id?: string | null
@@ -265,7 +269,7 @@ export type Database = {
           env_approved_date?: string | null
           env_filed_date?: string | null
           env_mode?: string
-          extra_fees?: Json
+          extra_fees?: NonNullable<Json>
           factory_address?: string | null
           factory_name?: string
           final_invoice_amount?: number
@@ -279,7 +283,7 @@ export type Database = {
           other_fee?: number
           po_number?: string | null
           quote_amount?: number
-          quote_terms?: Json
+          quote_terms?: NonNullable<Json>
           stage?: string
           status_note?: string | null
           tax_id?: string | null
@@ -296,6 +300,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           hidden?: boolean
           key: string
@@ -325,7 +330,7 @@ export type Database = {
           created_by: string | null
           customer_code: string | null
           customer_id: string | null
-          extra_fees: Json
+          extra_fees: NonNullable<Json>
           filed_date: string | null
           id: string
           invoice_id: string | null
@@ -342,6 +347,7 @@ export type Database = {
           tax_filed_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           advance_fee?: number
           approved_date?: string | null
@@ -352,7 +358,7 @@ export type Database = {
           created_by?: string | null
           customer_code?: string | null
           customer_id?: string | null
-          extra_fees?: Json
+          extra_fees?: NonNullable<Json>
           filed_date?: string | null
           id?: string
           invoice_id?: string | null
@@ -379,7 +385,7 @@ export type Database = {
           created_by?: string | null
           customer_code?: string | null
           customer_id?: string | null
-          extra_fees?: Json
+          extra_fees?: NonNullable<Json>
           filed_date?: string | null
           id?: string
           invoice_id?: string | null
@@ -427,8 +433,8 @@ export type Database = {
           id: string
           invoice_no: string
           issue_date: string
-          item_years: Json
-          items: Json
+          item_years: NonNullable<Json>
+          items: NonNullable<Json>
           notes: string | null
           period_label: string | null
           period_month: number | null
@@ -438,6 +444,7 @@ export type Database = {
           vat_output: number | null
           vat_prior_credit: number | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           auditor?: string | null
@@ -451,8 +458,8 @@ export type Database = {
           id?: string
           invoice_no?: string
           issue_date?: string
-          item_years?: Json
-          items?: Json
+          item_years?: NonNullable<Json>
+          items?: NonNullable<Json>
           notes?: string | null
           period_label?: string | null
           period_month?: number | null
@@ -475,8 +482,8 @@ export type Database = {
           id?: string
           invoice_no?: string
           issue_date?: string
-          item_years?: Json
-          items?: Json
+          item_years?: NonNullable<Json>
+          items?: NonNullable<Json>
           notes?: string | null
           period_label?: string | null
           period_month?: number | null
@@ -514,6 +521,7 @@ export type Database = {
           paid_date: string
           posted_date: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           bank_fee?: number
@@ -565,13 +573,16 @@ export type Database = {
           email: string | null
           id: string
           staff_code: string | null
+          statement_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
           email?: string | null
           id: string
           staff_code?: string | null
+          statement_name?: string | null
         }
         Update: {
           created_at?: string
@@ -579,6 +590,7 @@ export type Database = {
           email?: string | null
           id?: string
           staff_code?: string | null
+          statement_name?: string | null
         }
         Relationships: []
       }
@@ -592,6 +604,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           invoice_id: string
@@ -627,6 +640,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -650,7 +664,7 @@ export type Database = {
         Args: { _customer_id: string }
         Returns: undefined
       }
-      bookkeeper_bonus_data: { Args: never; Returns: Json }
+      bookkeeper_bonus_data: { Args: Record<PropertyKey, never>; Returns: Json }
       can_see_customer: { Args: { _customer_id: string }; Returns: boolean }
       can_use_factory_customers: { Args: { _uid: string }; Returns: boolean }
       close_filing: { Args: { _filing_id: string }; Returns: undefined }
@@ -663,7 +677,7 @@ export type Database = {
       }
       extend_suspended_period: { Args: { _p: string }; Returns: string }
       filing_customer_directory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           customer_code: string
           id: string
@@ -672,7 +686,7 @@ export type Database = {
         }[]
       }
       filing_customer_names: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           customer_code: string
           customer_id: string
@@ -681,7 +695,7 @@ export type Database = {
       }
       filing_directory_code: { Args: { _customer_id: string }; Returns: string }
       filing_service_fees: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           filing_id: string
           service_fee: number
