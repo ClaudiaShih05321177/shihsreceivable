@@ -2,12 +2,19 @@ import { describe, expect, it } from "vitest";
 import { batchInvoiceDrafts, priorBalance, statementSignature, surnameWithTitle } from "./billing";
 
 describe("statementSignature", () => {
-  it("請款單顯示專員自訂的署名", () => {
+  it("所有人自動只顯示姓＋小姐，不需個別設定", () => {
     expect(statementSignature("李小姐", "李瓊如")).toBe("李小姐");
+    expect(statementSignature(null, "施潤芳")).toBe("施小姐");
+    expect(statementSignature("   ", "李瓊如")).toBe("李小姐");
+    expect(statementSignature(undefined, " 陳大頭 ")).toBe("陳小姐");
   });
-  it("未設定或只有空白時仍顯示全名", () => {
-    expect(statementSignature(null, "李瓊如")).toBe("李瓊如");
-    expect(statementSignature("   ", "李瓊如")).toBe("李瓊如");
+  it("舊署名即使是全名或其他稱謂仍一律小姐", () => {
+    expect(statementSignature("李先生", "李瓊如")).toBe("李小姐");
+    expect(statementSignature("施潤芳", "施潤芳")).toBe("施小姐");
+  });
+  it("缺少中文姓名時不洩露全名或電子郵件", () => {
+    expect(statementSignature(null, "")).toBe("小姐");
+    expect(statementSignature(null, "staff@example.com")).toBe("小姐");
   });
 });
 
@@ -48,6 +55,8 @@ describe("priorBalance", () => {
   });
   it("sums unpaid amounts of earlier periods for the same customer only", () => {
     const all = [inv("1", "a", 7, 5000, 2000), inv("2", "a", 9, 5000), inv("3", "a", 11, 7500), inv("4", "b", 7, 9999)];
-    expect(priorBalance(all[2]!, all)).toBe(8000);
+    const current = all[2];
+    if (!current) throw new Error("Missing current invoice");
+    expect(priorBalance(current, all)).toBe(8000);
   });
 });

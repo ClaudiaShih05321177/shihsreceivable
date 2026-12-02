@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import { BrandMark } from "@/components/ar/brand";
 import { ChangePasswordDialog } from "@/components/ar/change-password-dialog";
-import { StatementNameDialog } from "@/components/ar/statement-name-dialog";
 import { LocalBackupNavItem } from "@/components/ar/local-backup-button";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,7 +62,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       <aside className="print:hidden bg-ink-gradient text-sidebar-foreground md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col">
         <div className="flex items-center justify-between px-5 py-4 md:py-6">
           <BrandMark />
-          <div className="flex md:hidden"><StatementNameDialog userId={me.id} displayName={me.displayName} statementName={me.statementName} compact /><ChangePasswordDialog email={me.email} compact />
+          <div className="flex md:hidden"><ChangePasswordDialog email={me.email} compact />
           <Button variant="ghost" size="icon" onClick={signOut} className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:hidden" aria-label="登出">
             <LogOut />
           </Button></div>
@@ -111,7 +110,6 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
             <LogOut className="size-3.5" /> 登出
           </Button>
           <ChangePasswordDialog email={me.email} />
-          <StatementNameDialog userId={me.id} displayName={me.displayName} statementName={me.statementName} />
           <p className="mt-3 text-[11px] leading-relaxed text-sidebar-foreground/50">
             版本 v{APP_VERSION}
             <br />

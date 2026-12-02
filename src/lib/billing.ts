@@ -13,10 +13,10 @@ export const OFFICE = {
   note: "PS：自即日起因銀行交換票據需3天兌現，如用票據支付，票據日期請開繳費日三天前的日期，以免耽誤到您繳稅的時間，或用現金支付或匯款，謝謝！",
 };
 
-/** 請款單署名：成員自訂（例如「王小姐」），未設定或空白時顯示全名。 */
-export function statementSignature(statementName: string | null | undefined, displayName: string): string {
-  const s = (statementName ?? "").trim();
-  return s || displayName;
+/** 請款單統一取帳號姓名的姓＋小姐；舊自訂署名不再使用。 */
+export function statementSignature(_statementName: string | null | undefined, displayName: string): string {
+  const name = displayName.trim();
+  return /^[\u3400-\u9fff]/u.test(name) ? surnameWithTitle(name, "小姐") : "小姐";
 }
 
 /** 取姓氏加稱謂，例如「李瓊如」＋「小姐」→「李小姐」。 */
