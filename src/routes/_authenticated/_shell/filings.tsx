@@ -18,6 +18,7 @@ import { formatDate, scheduledCustomerFees, todayISO } from "@/lib/receivables";
 import { cn } from "@/lib/utils";
 import { compareCustomerCode } from "@/lib/customer-sort";
 import { filingCustomerCode } from "@/lib/filing-customers";
+import { saveErrorMessage } from "@/lib/save-error";
 
 export const Route = createFileRoute("/_authenticated/_shell/filings")({
   head: () => ({
@@ -119,7 +120,7 @@ function FilingsPage() {
       qc.invalidateQueries({ queryKey: ["invoices"] });
       qc.invalidateQueries({ queryKey: ["customers"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "立帳失敗"),
+    onError: (e) => toast.error(saveErrorMessage(e), { duration: 12000 }),
   });
 
   const remove = useMutation({

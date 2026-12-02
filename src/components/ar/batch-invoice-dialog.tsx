@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { batchInvoiceDrafts } from "@/lib/billing";
+import { saveErrorMessage } from "@/lib/save-error";
 import { customersQuery, invoicesQuery, meQuery } from "@/lib/queries";
 import { bookkeepingCollectionMonth, formatTWD, rocYear, todayISO } from "@/lib/receivables";
 
@@ -48,7 +49,7 @@ export function BatchInvoiceDialog() {
       setOpen(false);
     },
     onSettled: () => { busy.current = false; },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "建立失敗"),
+    onError: (e) => toast.error(saveErrorMessage(e), { duration: 12000 }),
   });
 
   if (!me.canCreate) return null;

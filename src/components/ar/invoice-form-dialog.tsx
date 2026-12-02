@@ -17,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { customersQuery, invoicesQuery, meQuery, type Invoice } from "@/lib/queries";
 import { feeItemCount, feeLabel, visibleFeeItems } from "@/lib/fee-labels";
 import { canEditInvoice } from "@/lib/permissions";
+import { saveErrorMessage } from "@/lib/save-error";
+import { vatRefundWrite } from "@/lib/invoice-write";
 import { allocateCredits } from "@/lib/credits";
 import { applyScheduledFees, bookkeepingCollectionMonth, formatTWD, isOtherKey, itemsTotal, otherEntries, priorVatCredit, rocYear, scheduledCustomerFees, suggestPeriod, todayISO, vatDue, vatRefundError, withOtherItems, type FeeItems, defaultFeeYear, isAnnualFee, taxBaseItem, taxItemMonths, taxItemNotes, withTaxItemMonths } from "@/lib/receivables";
 
@@ -186,7 +188,7 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
         vat_output: hasVat ? Number(form.vat_output) || 0 : null,
         vat_input: hasVat ? Number(form.vat_input) || 0 : null,
         vat_prior_credit: hasVat ? Number(form.vat_prior) || 0 : null,
-        vat_refund: hasVat ? Number(form.vat_refund) : 0,
+        ...vatRefundWrite(hasVat ? Number(form.vat_refund) : 0, !invoice),
         items: numericItems,
         item_years: withTaxItemMonths(Object.fromEntries(Object.keys(numericItems).filter(isAnnualFee).map((k) => [k, Number(form.years[k]) || defaultFeeYear(k, Number.isFinite(year) ? year : null)]).filter(([, v]) => v)) as Record<string, number>, form.tax_months, numericItems, form.tax_notes),
         amount: total,
@@ -206,7 +208,7 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
       setOpen(false);
       if (!invoice) navigate({ to: "/invoices/$id", params: { id } });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "儲存失敗"),
+    onError: (e) => toast.error(saveErrorMessage(e), { duration: 12000 }),
   });
 
   if (invoice ? !canEditInvoice(me, invoice) : !me.canCreate) return null;

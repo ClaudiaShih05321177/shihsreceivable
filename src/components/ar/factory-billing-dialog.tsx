@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { billingStagesFor, depositDue, finalDue, readBilling, withBilling, type BillingStage } from "@/lib/factory";
 import type { FactoryRegistration } from "@/lib/queries";
 import { formatDate, todayISO } from "@/lib/receivables";
+import { saveErrorMessage } from "@/lib/save-error";
 
 /** 勤豐立帳：開完發票後按立帳，記下立帳日期與發票號碼。 */
 export function FactoryBillingDialog({ record: r, trigger }: { record: FactoryRegistration; trigger: ReactNode }) {
@@ -34,7 +35,7 @@ export function FactoryBillingDialog({ record: r, trigger }: { record: FactoryRe
       return cancel;
     },
     onSuccess: (cancel) => { toast.success(cancel ? "已取消立帳" : `${stage}已立帳`); qc.invalidateQueries({ queryKey: ["factory_registrations"] }); setOpen(false); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => toast.error(saveErrorMessage(e), { duration: 12000 }),
   });
   const label = (s: BillingStage) => (stages.length === 1 ? "全額" : s);
   return (

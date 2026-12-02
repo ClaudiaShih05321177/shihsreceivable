@@ -19,6 +19,7 @@ import { extraFees, type ExtraFee, INVOICE_TYPES, autoFinalInvoice, contractTota
 import { meQuery, type FactoryRegistration } from "@/lib/queries";
 import type { Database } from "@/integrations/supabase/types";
 import { canManageFactoryProgress } from "@/lib/permissions";
+import { saveErrorMessage } from "@/lib/save-error";
 
 type Update = Database["public"]["Tables"]["factory_registrations"]["Update"];
 
@@ -123,7 +124,7 @@ export function FactoryFormDialog({ trigger, record, focus = "progress" }: { tri
       qc.invalidateQueries({ queryKey: ["factory_registrations"] });
       qc.invalidateQueries({ queryKey: ["factory_customers"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "儲存失敗"),
+    onError: (e) => toast.error(saveErrorMessage(e), { duration: 12000 }),
   });
 
   const text = (k: Key, label: string, placeholder?: string) => (
