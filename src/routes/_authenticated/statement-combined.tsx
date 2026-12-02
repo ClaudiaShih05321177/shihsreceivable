@@ -5,6 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RemittanceDeadline } from "@/components/ar/remittance-deadline";
 import { OFFICE, statementSignature } from "@/lib/billing";
 import { invoicesQuery, meQuery } from "@/lib/queries";
 import { feeLabel } from "@/lib/fee-labels";
@@ -49,12 +50,12 @@ function CombinedStatement() {
           <p className="mt-2">統一編號：{OFFICE.taxId}　地址：{OFFICE.address}</p>
           <p>{OFFICE.phone}</p>
         </header>
-        <div className="mt-6 flex justify-between border-b border-foreground pb-2">
-          <div>
-            <p>TO：<input className="w-64 bg-transparent outline-none" aria-label="收件人" defaultValue={firstName} /></p>
-            <p>FROM：{statementSignature(me.statementName, me.displayName)}</p>
+        <div className="mt-6 flex flex-col justify-between gap-2 border-b border-foreground pb-2 sm:flex-row print:flex-row">
+          <div className="min-w-0 w-full sm:flex-1 print:flex-1">
+            <p className="flex items-baseline gap-1"><span className="shrink-0">TO：</span><input className="min-w-0 flex-1 bg-transparent outline-none" aria-label="收件人" defaultValue={firstName} /></p>
+            <p className="flex items-baseline gap-1"><span className="shrink-0">FROM：</span><input className="min-w-0 flex-1 bg-transparent outline-none" aria-label="單據署名" defaultValue={statementSignature(me.statementName, me.displayName)} /></p>
           </div>
-          <p>DATE：<input className="w-28 bg-transparent outline-none" aria-label="單據日期" defaultValue={formatDate(todayISO())} suppressHydrationWarning /></p>
+          <p className="shrink-0" suppressHydrationWarning>DATE：{formatDate(todayISO())}</p>
         </div>
         <p className="mt-6 font-medium">◎ 合併請款明細如下：</p>
         {picked.length === 0 && <p className="mt-4 text-muted-foreground">沒有選取的帳款</p>}
@@ -68,18 +69,19 @@ function CombinedStatement() {
               <table className="w-full">
                 <tbody>
                   {itemEntries(inv.items as FeeItems).map((i) => (
-                    <tr key={i.name}><td className="py-0.5 pl-6"><input aria-label={`${feeLabel(i.name, inv.item_years)}項目名稱`} className="w-full bg-transparent outline-none" defaultValue={`${statementItemPrefix(inv, i.name)}${feeLabel(i.name, inv.item_years)}：`} /></td><td className="text-right font-mono">{formatTWD(i.amount)}</td></tr>
+                    <tr key={i.name}><td className="py-0.5 pl-6">{statementItemPrefix(inv, i.name)}{feeLabel(i.name, inv.item_years)}：</td><td className="text-right font-mono">{formatTWD(i.amount)}</td></tr>
                   ))}
                   {paid > 0 && <tr><td className="py-0.5 pl-6">已收：</td><td className="text-right font-mono">−{formatTWD(paid)}</td></tr>}
                   {credit > 0 && <tr><td className="py-0.5 pl-6">前期溢繳折抵：</td><td className="text-right font-mono">−{formatTWD(credit)}</td></tr>}
                   <tr className="border-t"><td className="py-1.5 pl-6 font-medium">小計：</td><td className="text-right font-mono font-medium">{formatTWD(outstanding(inv))}</td></tr>
                 </tbody>
               </table>
+              {inv.vat_output != null && <p className="pl-6">本期退稅：<span className="font-mono">{formatTWD(Number(inv.vat_refund ?? 0))}</span></p>}
               {inv.notes && <p className="pl-6 text-base whitespace-pre-line">備註：{inv.notes}</p>}
             </section>
           );
         })}
-        <div className="mt-4 flex justify-between border-t-2 border-foreground py-2 font-bold"><span>應繳總金額：</span><span className="font-mono">{formatTWD(total)}</span></div>
+        <div className="mt-4 flex justify-between gap-2 border-t-2 border-foreground py-2 font-bold"><span className="inline-flex flex-wrap items-baseline gap-x-2">應繳總金額：<RemittanceDeadline /></span><span className="font-mono whitespace-nowrap">{formatTWD(total)}</span></div>
         <p className="mt-8 text-base">{OFFICE.note}</p>
         <section className="mt-6 flex items-stretch gap-4 break-inside-avoid">
           <div className="min-w-0 flex-1">

@@ -443,6 +443,7 @@ export type Database = {
           vat_input: number | null
           vat_output: number | null
           vat_prior_credit: number | null
+          vat_refund: number
         }
         ComputedFields: never
         Insert: {
@@ -468,6 +469,7 @@ export type Database = {
           vat_input?: number | null
           vat_output?: number | null
           vat_prior_credit?: number | null
+          vat_refund?: number
         }
         Update: {
           amount?: number
@@ -492,6 +494,7 @@ export type Database = {
           vat_input?: number | null
           vat_output?: number | null
           vat_prior_credit?: number | null
+          vat_refund?: number
         }
         Relationships: [
           {

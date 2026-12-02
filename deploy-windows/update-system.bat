@@ -44,6 +44,13 @@ for /f "usebackq delims=" %%c in (`docker ps --filter "name=supabase_db" --forma
 if not "%DB%"=="" (
   docker exec -i %DB% psql -U postgres -d postgres < drizzle\migrations\0064_payment_check_details.sql
   if exist drizzle\migrations\0065_statement_signature.sql docker exec -i %DB% psql -U postgres -d postgres < drizzle\migrations\0065_statement_signature.sql
+  docker exec -i %DB% psql -v ON_ERROR_STOP=1 -U postgres -d postgres < deploy-windows\update-vat-refund.sql
+  if errorlevel 1 (
+    echo *** VAT refund update failed. Web startup stopped to avoid incomplete data. ***
+    if "%~1"=="--remote" exit /b 1
+    pause
+    exit /b 1
+  )
   docker exec %DB% psql -U postgres -d postgres -c "NOTIFY pgrst, 'reload schema';"
 )
 

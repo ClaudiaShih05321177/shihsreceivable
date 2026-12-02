@@ -5,6 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RemittanceDeadline } from "@/components/ar/remittance-deadline";
 import { OFFICE, priorBalance, statementSignature } from "@/lib/billing";
 import { customersQuery, invoiceQuery, invoicesQuery, meQuery } from "@/lib/queries";
 import { feeLabel } from "@/lib/fee-labels";
@@ -60,26 +61,27 @@ function StatementPage() {
           <p className="mt-2">統一編號：{OFFICE.taxId}　地址：{OFFICE.address}</p>
           <p>{OFFICE.phone}</p>
         </header>
-        <div className="mt-6 flex justify-between border-b border-foreground pb-2">
-          <div>
-            <p>TO：{customer?.name ?? inv.customer?.name ?? "—"}</p>
-            <p>FROM：{statementSignature(me.statementName, me.displayName)}</p>
+        <div className="mt-6 flex flex-col justify-between gap-2 border-b border-foreground pb-2 sm:flex-row print:flex-row">
+          <div className="min-w-0 w-full sm:flex-1 print:flex-1">
+            <p className="flex items-baseline gap-1"><span className="shrink-0">TO：</span><input aria-label="收件人" className="min-w-0 flex-1 bg-transparent outline-none" defaultValue={customer?.name ?? inv.customer?.name ?? "—"} /></p>
+            <p className="flex items-baseline gap-1"><span className="shrink-0">FROM：</span><input aria-label="單據署名" className="min-w-0 flex-1 bg-transparent outline-none" defaultValue={statementSignature(me.statementName, me.displayName)} /></p>
           </div>
-          <p>DATE：<input className="w-28 bg-transparent outline-none" aria-label="單據日期" defaultValue={formatDate(todayISO())} suppressHydrationWarning /></p>
+          <p className="shrink-0" suppressHydrationWarning>DATE：{formatDate(todayISO())}</p>
         </div>
         <p className="mt-6 font-medium">◎ 本期{period ? `（${period}）` : ""}請款明細如下：</p>
         <table className="mt-3 w-full">
           <tbody>
             {items.map((i) => (
-              <tr key={i.name}><td className="py-1.5 pl-6"><input aria-label={`${feeLabel(i.name, inv.item_years)}項目名稱`} className="w-full bg-transparent outline-none" defaultValue={`${statementItemPrefix(inv, i.name)}${feeLabel(i.name, inv.item_years)}：`} /></td><td className="text-right font-mono">{formatTWD(i.amount)}</td></tr>
+              <tr key={i.name}><td className="py-1.5 pl-6">{statementItemPrefix(inv, i.name)}{feeLabel(i.name, inv.item_years)}：</td><td className="text-right font-mono">{formatTWD(i.amount)}</td></tr>
             ))}
             {prior > 0 && <tr><td className="py-1.5 pl-6">前期未收餘額：</td><td className="text-right font-mono">{formatTWD(prior)}</td></tr>}
             {credit > 0 && <tr><td className="py-1.5 pl-6">前期溢繳折抵：</td><td className="text-right font-mono">−{formatTWD(credit)}</td></tr>}
-            <tr className="border-t border-foreground font-bold"><td className="py-2">總計本期應收款項：</td><td className="text-right font-mono">{formatTWD(total)}</td></tr>
+            <tr className="border-t border-foreground font-bold"><td className="py-2"><span className="inline-flex flex-wrap items-baseline gap-x-2">總計本期應收款項：<RemittanceDeadline /></span></td><td className="text-right font-mono whitespace-nowrap">{formatTWD(total)}</td></tr>
           </tbody>
         </table>
         {inv.vat_output != null && (() => {
-          const v = vatDue(Number(inv.vat_output), Number(inv.vat_input ?? 0), Number(inv.vat_prior_credit ?? 0));
+          const refund = Number(inv.vat_refund ?? 0);
+          const v = vatDue(Number(inv.vat_output), Number(inv.vat_input ?? 0), Number(inv.vat_prior_credit ?? 0), refund);
           return (
             <section className="mt-4 border border-foreground p-3">
               <p className="font-medium">◎ 本期營業稅計算：</p>
@@ -88,6 +90,7 @@ function StatementPage() {
                 <p>進項稅額：<span className="font-mono">{formatTWD(Number(inv.vat_input ?? 0))}</span></p>
                 <p>上期留抵：<span className="font-mono">{formatTWD(Number(inv.vat_prior_credit ?? 0))}</span></p>
                 <p className="font-bold">應納稅額：<span className="font-mono">{formatTWD(v.due)}</span></p>
+                <p>本期退稅：<span className="font-mono">{formatTWD(refund)}</span></p>
                 <p>本期留抵：<span className="font-mono">{formatTWD(v.carry)}</span></p>
               </div>
             </section>

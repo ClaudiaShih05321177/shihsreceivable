@@ -190,8 +190,33 @@ describe("其他自訂項目", () => {
   });
 });
 
-import { priorVatCredit, vatDue } from "./receivables";
+import { priorVatCredit, vatDue, vatRefundError } from "./receivables";
 describe("營業稅 銷項／進項／留抵", () => {
+  it("溢付稅額＝進項＋上期留抵−銷項；退稅0全部留抵", () => {
+    expect(vatDue(10000, 18000, 2000, 0)).toEqual({ due: 0, carry: 10000 });
+  });
+  it("全部退稅不留抵", () => {
+    expect(vatDue(10000, 18000, 2000, 10000)).toEqual({ due: 0, carry: 0 });
+  });
+  it("部分退稅後本期留抵為剩餘溢付稅額", () => {
+    expect(vatDue(10000, 18000, 2000, 3000)).toEqual({ due: 0, carry: 7000 });
+  });
+  it("退稅不能超過溢付稅額，含無溢付時", () => {
+    expect(vatRefundError(10000, 18000, 2000, 10001)).toBe("本期退稅不能超過溢付稅額");
+    expect(vatRefundError(50000, 20000, 5000, 1)).toBe("本期退稅不能超過溢付稅額");
+    expect(vatRefundError(10000, 18000, 2000, 10000)).toBeNull();
+    expect(vatRefundError(10000, 18000, 2000, -1)).toBe("本期退稅請填0或正整數金額");
+  });
+  it("下一期帶入扣退稅後留抵，跨年度並排除別的客戶", () => {
+    const previous = { id: "refund", customer_id: "a", period_year: 2026, period_month: 11, period_label: "9-10", vat_output: 10000, vat_input: 18000, vat_prior_credit: 2000, vat_refund: 3000 };
+    const current = { customer_id: "a", period_year: 2027, period_month: 1, period_label: "11-12" };
+    expect(priorVatCredit(current, [previous, { ...previous, id: "other", customer_id: "b", vat_refund: 0 }])).toBe(7000);
+    expect(priorVatCredit(current, [{ ...previous, vat_refund: 10000 }])).toBe(0);
+  });
+  it("舊帳款沒有退稅仍全部留抵", () => {
+    const previous = { id: "old", customer_id: "a", period_year: 2026, period_month: 11, period_label: "9-10", vat_output: 10000, vat_input: 18000, vat_prior_credit: 2000 };
+    expect(priorVatCredit({ customer_id: "a", period_year: 2027, period_month: 1, period_label: "11-12" }, [previous])).toBe(10000);
+  });
   it("due = output − input − prior credit", () => expect(vatDue(50000, 20000, 5000)).toEqual({ due: 25000, carry: 0 }));
   it("negative result means 0 due and carries credit", () => expect(vatDue(10000, 18000, 2000)).toEqual({ due: 0, carry: 10000 }));
   it("prior credit comes from the same customer's latest earlier period", () => {

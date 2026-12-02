@@ -18,7 +18,7 @@ import { customersQuery, invoicesQuery, meQuery, type Invoice } from "@/lib/quer
 import { feeItemCount, feeLabel, visibleFeeItems } from "@/lib/fee-labels";
 import { canEditInvoice } from "@/lib/permissions";
 import { allocateCredits } from "@/lib/credits";
-import { applyScheduledFees, bookkeepingCollectionMonth, formatTWD, isOtherKey, itemsTotal, otherEntries, priorVatCredit, rocYear, scheduledCustomerFees, suggestPeriod, todayISO, vatDue, withOtherItems, type FeeItems, defaultFeeYear, isAnnualFee, taxBaseItem, taxItemMonths, taxItemNotes, withTaxItemMonths } from "@/lib/receivables";
+import { applyScheduledFees, bookkeepingCollectionMonth, formatTWD, isOtherKey, itemsTotal, otherEntries, priorVatCredit, rocYear, scheduledCustomerFees, suggestPeriod, todayISO, vatDue, vatRefundError, withOtherItems, type FeeItems, defaultFeeYear, isAnnualFee, taxBaseItem, taxItemMonths, taxItemNotes, withTaxItemMonths } from "@/lib/receivables";
 
 const PICK_GROUPS = [
   { title: "各類扣繳", items: ["租金扣繳", "薪資扣繳", "勞務扣繳", "其他扣繳"] },
@@ -43,6 +43,7 @@ type Form = {
   vat_output: string;
   vat_input: string;
   vat_prior: string;
+  vat_refund: string;
   items: Record<string, string>;
   years: Record<string, string>;
   tax_months: Record<string, string>;
@@ -70,6 +71,7 @@ function toForm(inv?: Invoice | null, customerId?: string): Form {
     vat_output: inv?.vat_output != null ? String(inv.vat_output) : "",
     vat_input: inv?.vat_input != null ? String(inv.vat_input) : "",
     vat_prior: inv?.vat_prior_credit != null ? String(inv.vat_prior_credit) : "",
+    vat_refund: String(inv?.vat_refund ?? 0),
     items,
     years: Object.fromEntries(Object.entries((inv?.item_years as Record<string, unknown>) ?? {}).filter(([k]) => isAnnualFee(k)).map(([k, v]) => [k, String(v)])),
     tax_months: taxItemMonths(inv?.item_years),
@@ -100,8 +102,10 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
     const { due } = vatDue(Number(f.vat_output), Number(f.vat_input), Number(f.vat_prior));
     return { ...f, items: { ...f.items, 營業稅: due ? String(due) : "" } };
   }
-  const setVat = (k: "vat_output" | "vat_input" | "vat_prior") => (v: string) => setForm((f) => recalcVat({ ...f, [k]: v }));
-  const vat = vatDue(Number(form.vat_output), Number(form.vat_input), Number(form.vat_prior));
+  const setVat = (k: "vat_output" | "vat_input" | "vat_prior" | "vat_refund") => (v: string) => setForm((f) => recalcVat({ ...f, [k]: v }));
+  const vat = vatDue(Number(form.vat_output), Number(form.vat_input), Number(form.vat_prior), Number(form.vat_refund));
+  const surplus = vatDue(Number(form.vat_output), Number(form.vat_input), Number(form.vat_prior)).carry;
+  const refundError = vatRefundError(Number(form.vat_output), Number(form.vat_input), Number(form.vat_prior), Number(form.vat_refund));
   const hasVat = form.vat_output !== "" || form.vat_input !== "";
 
   const baseItems: FeeItems = Object.fromEntries(
@@ -165,6 +169,7 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
     mutationFn: async () => {
       if (invoice ? !canEditInvoice(me, invoice) : !me.canCreate) throw new Error(invoice ? "已有收款紀錄的帳款請由管理員修改" : "您沒有此操作的權限");
       if (!form.customer_id) throw new Error("請選擇客戶");
+      if (refundError) throw new Error(refundError);
       if (total <= 0) throw new Error("應收帳款金額需大於 0，請填寫費用項目");
       if (form.due_date && form.issue_date && form.due_date < form.issue_date) throw new Error("到期日不可早於開立日期");
       const year = Number(form.roc_year) + 1911;
@@ -181,6 +186,7 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
         vat_output: hasVat ? Number(form.vat_output) || 0 : null,
         vat_input: hasVat ? Number(form.vat_input) || 0 : null,
         vat_prior_credit: hasVat ? Number(form.vat_prior) || 0 : null,
+        vat_refund: hasVat ? Number(form.vat_refund) : 0,
         items: numericItems,
         item_years: withTaxItemMonths(Object.fromEntries(Object.keys(numericItems).filter(isAnnualFee).map((k) => [k, Number(form.years[k]) || defaultFeeYear(k, Number.isFinite(year) ? year : null)]).filter(([, v]) => v)) as Record<string, number>, form.tax_months, numericItems, form.tax_notes),
         amount: total,
@@ -290,16 +296,22 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
               </div>
               <div className="mb-4 rounded-md border border-border bg-card p-3">
                 <p className="mb-2 text-sm font-bold">營業稅計算 <span className="font-normal text-xs text-muted-foreground">應納 = 銷項 − 進項 − 上期留抵，自動帶入營業稅</span></p>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {([["vat_output", "銷項稅額"], ["vat_input", "進項稅額"], ["vat_prior", "上期留抵"]] as const).map(([k, l]) => (
                     <div key={k} className="space-y-1">
                       <Label htmlFor={`vat-${k}`} className="text-xs text-muted-foreground">{l}</Label>
                       <Input id={`vat-${k}`} type="number" step={1} value={form[k]} onChange={(e) => setVat(k)(e.target.value)} className="tabular h-8" />
                     </div>
                   ))}
+                  <div className="space-y-1">
+                    <Label htmlFor="vat-vat_refund" className="text-xs text-muted-foreground">本期退稅</Label>
+                    <Input id="vat-vat_refund" type="number" min={0} max={surplus} step={1} value={form.vat_refund} onChange={(e) => setVat("vat_refund")(e.target.value)} aria-invalid={!!refundError} aria-describedby={refundError ? "vat-refund-error" : undefined} className="tabular h-8" />
+                  </div>
+                  <div className="space-y-1"><p className="text-xs text-muted-foreground">溢付稅額</p><p className="tabular h-8 leading-8">{hasVat ? formatTWD(surplus) : "—"}</p></div>
                   <div className="space-y-1"><p className="text-xs text-muted-foreground">應納稅額</p><p className="tabular h-8 leading-8 font-semibold">{hasVat ? formatTWD(vat.due) : "—"}</p></div>
                   <div className="space-y-1"><p className="text-xs text-muted-foreground">本期留抵</p><p className="tabular h-8 leading-8">{hasVat ? formatTWD(vat.carry) : "—"}</p></div>
                 </div>
+                {refundError && <p id="vat-refund-error" role="alert" className="mt-2 text-sm text-destructive">{refundError}</p>}
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {visible.map((k) => (
@@ -432,7 +444,7 @@ export function InvoiceFormDialog({ invoice, customerId, trigger }: { invoice?: 
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>取消</Button>
-              <Button type="submit" disabled={save.isPending}>{save.isPending ? "儲存中…" : "儲存"}</Button>
+              <Button type="submit" disabled={save.isPending || !!refundError}>{save.isPending ? "儲存中…" : "儲存"}</Button>
             </DialogFooter>
           </form>
         )}

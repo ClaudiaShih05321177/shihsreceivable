@@ -440,13 +440,21 @@ export function taxSummary(lines: (TaxLine & { paid: boolean })[]) {
   });
 }
 
-/** 營業稅計算：應納 = 銷項 − 進項 − 上期留抵；不足時應納為 0，差額為本期留抵。 */
-export function vatDue(output: number, input: number, priorCredit: number): { due: number; carry: number } {
+/** 營業稅計算：溢付扣本期退稅後才留抵；預覽夾限退稅，儲存前另檢查上限。 */
+export function vatDue(output: number, input: number, priorCredit: number, refund = 0): { due: number; carry: number } {
   const net = Math.round((output || 0) - (input || 0) - (priorCredit || 0));
-  return net >= 0 ? { due: net, carry: 0 } : { due: 0, carry: -net };
+  const surplus = Math.max(0, -net);
+  const appliedRefund = Number.isFinite(refund) ? Math.min(surplus, Math.max(0, Math.round(refund))) : 0;
+  return { due: Math.max(0, net), carry: surplus - appliedRefund };
 }
 
-type VatLike = PeriodSortable & { id: string; customer_id: string; vat_output?: number | string | null; vat_input?: number | string | null; vat_prior_credit?: number | string | null };
+export function vatRefundError(output: number, input: number, priorCredit: number, refund: number): string | null {
+  if (!Number.isFinite(refund) || refund < 0 || !Number.isInteger(refund)) return "本期退稅請填0或正整數金額";
+  if (refund > vatDue(output, input, priorCredit).carry) return "本期退稅不能超過溢付稅額";
+  return null;
+}
+
+type VatLike = PeriodSortable & { id: string; customer_id: string; vat_output?: number | string | null; vat_input?: number | string | null; vat_prior_credit?: number | string | null; vat_refund?: number | string | null };
 
 /** 上期留抵：同客戶、期別早於本期的最近一筆有營業稅資料帳款之本期留抵。 */
 export function priorVatCredit(current: PeriodSortable & { customer_id: string; id?: string }, invoices: VatLike[]): number {
@@ -454,7 +462,7 @@ export function priorVatCredit(current: PeriodSortable & { customer_id: string; 
     .filter((i) => i.customer_id === current.customer_id && i.id !== current.id && i.vat_output != null && comparePeriod(i, current) < 0)
     .sort((a, b) => comparePeriod(b, a))[0];
   if (!prev) return 0;
-  return vatDue(Number(prev.vat_output), Number(prev.vat_input ?? 0), Number(prev.vat_prior_credit ?? 0)).carry;
+  return vatDue(Number(prev.vat_output), Number(prev.vat_input ?? 0), Number(prev.vat_prior_credit ?? 0), Number(prev.vat_refund ?? 0)).carry;
 }
 
 /** 扣匯費沖銷：實收＋匯費＝沖銷金額（payments.amount 存沖銷金額）。 */
