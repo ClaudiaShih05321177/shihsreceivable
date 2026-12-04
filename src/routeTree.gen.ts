@@ -29,6 +29,7 @@ import { Route as AuthenticatedFactoryReceiptIdRouteImport } from './routes/_aut
 import { Route as AuthenticatedFilingInvoiceIdRouteImport } from './routes/_authenticated/filing-invoice.$id'
 import { Route as AuthenticatedFilingQuoteIdRouteImport } from './routes/_authenticated/filing-quote.$id'
 import { Route as AuthenticatedFilingReceiptIdRouteImport } from './routes/_authenticated/filing-receipt.$id'
+import { Route as AuthenticatedInvoiceReceiptIdRouteImport } from './routes/_authenticated/invoice-receipt.$id'
 import { Route as AuthenticatedStatementIdRouteImport } from './routes/_authenticated/statement.$id'
 import { Route as AuthenticatedShellCustomersIndexRouteImport } from './routes/_authenticated/_shell/customers.index'
 import { Route as AuthenticatedShellCustomersIdRouteImport } from './routes/_authenticated/_shell/customers.$id'
@@ -147,6 +148,12 @@ const AuthenticatedFilingReceiptIdRoute =
     path: '/filing-receipt/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedInvoiceReceiptIdRoute =
+  AuthenticatedInvoiceReceiptIdRouteImport.update({
+    id: '/invoice-receipt/$id',
+    path: '/invoice-receipt/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStatementIdRoute =
   AuthenticatedStatementIdRouteImport.update({
     id: '/statement/$id',
@@ -197,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/filing-invoice/$id': typeof AuthenticatedFilingInvoiceIdRoute
   '/filing-quote/$id': typeof AuthenticatedFilingQuoteIdRoute
   '/filing-receipt/$id': typeof AuthenticatedFilingReceiptIdRoute
+  '/invoice-receipt/$id': typeof AuthenticatedInvoiceReceiptIdRoute
   '/statement/$id': typeof AuthenticatedStatementIdRoute
   '/customers/$id': typeof AuthenticatedShellCustomersIdRoute
   '/invoices/$id': typeof AuthenticatedShellInvoicesIdRoute
@@ -222,6 +230,7 @@ export interface FileRoutesByTo {
   '/filing-invoice/$id': typeof AuthenticatedFilingInvoiceIdRoute
   '/filing-quote/$id': typeof AuthenticatedFilingQuoteIdRoute
   '/filing-receipt/$id': typeof AuthenticatedFilingReceiptIdRoute
+  '/invoice-receipt/$id': typeof AuthenticatedInvoiceReceiptIdRoute
   '/statement/$id': typeof AuthenticatedStatementIdRoute
   '/customers/$id': typeof AuthenticatedShellCustomersIdRoute
   '/invoices/$id': typeof AuthenticatedShellInvoicesIdRoute
@@ -250,6 +259,7 @@ export interface FileRoutesById {
   '/_authenticated/filing-invoice/$id': typeof AuthenticatedFilingInvoiceIdRoute
   '/_authenticated/filing-quote/$id': typeof AuthenticatedFilingQuoteIdRoute
   '/_authenticated/filing-receipt/$id': typeof AuthenticatedFilingReceiptIdRoute
+  '/_authenticated/invoice-receipt/$id': typeof AuthenticatedInvoiceReceiptIdRoute
   '/_authenticated/statement/$id': typeof AuthenticatedStatementIdRoute
   '/_authenticated/_shell/customers/$id': typeof AuthenticatedShellCustomersIdRoute
   '/_authenticated/_shell/invoices/$id': typeof AuthenticatedShellInvoicesIdRoute
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/filing-invoice/$id'
     | '/filing-quote/$id'
     | '/filing-receipt/$id'
+    | '/invoice-receipt/$id'
     | '/statement/$id'
     | '/customers/$id'
     | '/invoices/$id'
@@ -302,6 +313,7 @@ export interface FileRouteTypes {
     | '/filing-invoice/$id'
     | '/filing-quote/$id'
     | '/filing-receipt/$id'
+    | '/invoice-receipt/$id'
     | '/statement/$id'
     | '/customers/$id'
     | '/invoices/$id'
@@ -329,6 +341,7 @@ export interface FileRouteTypes {
     | '/_authenticated/filing-invoice/$id'
     | '/_authenticated/filing-quote/$id'
     | '/_authenticated/filing-receipt/$id'
+    | '/_authenticated/invoice-receipt/$id'
     | '/_authenticated/statement/$id'
     | '/_authenticated/_shell/customers/$id'
     | '/_authenticated/_shell/invoices/$id'
@@ -484,6 +497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFilingReceiptIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/invoice-receipt/$id': {
+      id: '/_authenticated/invoice-receipt/$id'
+      path: '/invoice-receipt/$id'
+      fullPath: '/invoice-receipt/$id'
+      preLoaderRoute: typeof AuthenticatedInvoiceReceiptIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/statement/$id': {
       id: '/_authenticated/statement/$id'
       path: '/statement/$id'
@@ -569,6 +589,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFilingInvoiceIdRoute: typeof AuthenticatedFilingInvoiceIdRoute
   AuthenticatedFilingQuoteIdRoute: typeof AuthenticatedFilingQuoteIdRoute
   AuthenticatedFilingReceiptIdRoute: typeof AuthenticatedFilingReceiptIdRoute
+  AuthenticatedInvoiceReceiptIdRoute: typeof AuthenticatedInvoiceReceiptIdRoute
   AuthenticatedStatementIdRoute: typeof AuthenticatedStatementIdRoute
 }
 
@@ -580,6 +601,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFilingInvoiceIdRoute: AuthenticatedFilingInvoiceIdRoute,
   AuthenticatedFilingQuoteIdRoute: AuthenticatedFilingQuoteIdRoute,
   AuthenticatedFilingReceiptIdRoute: AuthenticatedFilingReceiptIdRoute,
+  AuthenticatedInvoiceReceiptIdRoute: AuthenticatedInvoiceReceiptIdRoute,
   AuthenticatedStatementIdRoute: AuthenticatedStatementIdRoute,
 }
 

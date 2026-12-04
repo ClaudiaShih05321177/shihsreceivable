@@ -137,6 +137,7 @@ function InvoiceDetail() {
           <>
             <PaymentFormDialog invoiceId={inv.id} balance={balance} trigger={<Button disabled={balance <= 0}><Plus /> 登錄收款</Button>} />
             <Button variant="outline" asChild><Link to="/statement/$id" params={{ id: inv.id }} target="_blank"><Printer /> 請款單</Link></Button>
+            {me.isAdmin && <Button variant="outline" asChild><Link to="/invoice-receipt/$id" params={{ id: inv.id }} target="_blank"><Printer /> 收據</Link></Button>}
             <InvoiceFormDialog invoice={inv} trigger={<Button variant="outline"><Pencil /> 編輯</Button>} />
             {me.canDelete && <AlertDialog>
               <AlertDialogTrigger asChild>
