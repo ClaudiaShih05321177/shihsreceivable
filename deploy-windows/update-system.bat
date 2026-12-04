@@ -8,8 +8,26 @@ docker rm -f ar-web >nul 2>&1
 taskkill /F /IM node.exe >nul 2>&1
 
 echo [2/5] Pulling latest code...
+set ENV_BACKUP=%TEMP%\ar-system-env-%RANDOM%-%RANDOM%.tmp
+if not exist .env (
+  echo *** Local .env is missing. Update stopped. ***
+  if "%~1"=="--remote" exit /b 1
+  pause
+  exit /b 1
+)
+copy /y .env "%ENV_BACKUP%" >nul
+if errorlevel 1 exit /b 1
 git pull
+set PULL_RESULT=%errorlevel%
+copy /y "%ENV_BACKUP%" .env >nul
 if errorlevel 1 (
+  echo *** Could not restore local .env. Web startup stopped. ***
+  if "%~1"=="--remote" exit /b 1
+  pause
+  exit /b 1
+)
+del "%ENV_BACKUP%" >nul 2>&1
+if not "%PULL_RESULT%"=="0" (
   echo.
   echo *** git pull failed. Please send this screen for troubleshooting. ***
   if "%~1"=="--remote" exit /b 1
