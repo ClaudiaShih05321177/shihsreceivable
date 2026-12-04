@@ -4,7 +4,7 @@ import { OFFICE } from "@/lib/billing";
 import { formatDate, formatTWD } from "@/lib/receivables";
 
 /** 事務所收據：一張 A4 上下兩聯（客戶收執聯／事務所存查聯），第一聯填的統編與日期同步到第二聯。 */
-export function OfficeReceipt({ customerName, defaultTaxId, caseLabel, rows }: { customerName: string; defaultTaxId: string; caseLabel: string; rows: { label: string; amount: number }[] }) {
+export function OfficeReceipt({ customerName, defaultTaxId, rows }: { customerName: string; defaultTaxId: string; rows: { label: string; amount: number }[] }) {
   const [date, setDate] = useState("");
   const [taxId, setTaxId] = useState(defaultTaxId);
   const total = rows.reduce((s, r) => s + r.amount, 0);
@@ -23,7 +23,6 @@ export function OfficeReceipt({ customerName, defaultTaxId, caseLabel, rows }: {
       {editable
         ? <div className="flex items-center gap-2"><label htmlFor="receipt-date">收據日期：</label><RocDateInput id="receipt-date" value={date} onChange={setDate} className="h-8 w-36 border-0 bg-transparent shadow-none print:p-0" /></div>
         : <p>收據日期：{date ? formatDate(date) : ""}</p>}
-      <p className="sm:col-span-2">案件類型：{caseLabel}</p>
     </div>
     <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
       <table className="w-full text-left">

@@ -34,6 +34,6 @@ function FactoryReceipt() {
       <Button variant="outline" onClick={() => window.history.back()}><ArrowLeft />返回</Button>
       <Button onClick={() => window.print()}><Printer />列印 / 存成 PDF</Button>
     </div>
-    <OfficeReceipt customerName={r.company_name || r.factory_name} defaultTaxId={r.tax_id ?? ""} caseLabel={r.application_item ?? "公司註銷"} rows={officeReceiptRows(r)} />
+    <OfficeReceipt customerName={r.company_name || r.factory_name} defaultTaxId={r.tax_id ?? ""} rows={officeReceiptRows(r)} />
   </main>;
 }

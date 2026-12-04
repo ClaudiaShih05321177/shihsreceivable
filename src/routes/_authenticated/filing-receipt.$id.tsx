@@ -52,7 +52,6 @@ function FilingReceipt() {
     <OfficeReceipt
       customerName={filingName(filing)}
       defaultTaxId={(filing.customer_id ? customers.find((c) => c.id === filing.customer_id)?.tax_id : null) ?? ""}
-      caseLabel={`${filing.case_type}${filing.change_detail ? `（${filing.change_detail}）` : ""}`}
       rows={[{ label: "工商代辦費", amount }]}
     />
   </main>;

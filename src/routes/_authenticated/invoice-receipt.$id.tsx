@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { OfficeReceipt } from "@/components/ar/office-receipt";
 import { feeLabel } from "@/lib/fee-labels";
 import { customersQuery, invoiceQuery, meQuery } from "@/lib/queries";
-import { itemEntries, periodText, statementItemPrefix, type FeeItems } from "@/lib/receivables";
+import { itemEntries, statementItemPrefix, type FeeItems } from "@/lib/receivables";
 
 export const Route = createFileRoute("/_authenticated/invoice-receipt/$id")({
   head: () => ({ meta: [
@@ -35,7 +35,6 @@ function InvoiceReceipt() {
   if (!inv) return null;
   const customer = customers.find((c) => c.id === inv.customer_id);
   const rows = itemEntries(inv.items as FeeItems).map((i) => ({ label: `${statementItemPrefix(inv, i.name)}${feeLabel(i.name, inv.item_years)}`, amount: i.amount }));
-  const period = periodText(inv);
   return <main className="min-h-screen bg-muted/40 px-4 py-6 print:bg-background print:p-0">
     <div className="mx-auto mb-4 flex max-w-[720px] flex-wrap justify-between gap-2 print:hidden">
       <Button variant="outline" onClick={() => window.history.back()}><ArrowLeft />返回</Button>
@@ -44,7 +43,6 @@ function InvoiceReceipt() {
     <OfficeReceipt
       customerName={customer?.name ?? inv.customer?.name ?? "—"}
       defaultTaxId={customer?.tax_id ?? ""}
-      caseLabel={period ? `記帳服務（${period}）` : "記帳服務"}
       rows={rows}
     />
   </main>;
