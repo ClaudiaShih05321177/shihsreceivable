@@ -120,9 +120,9 @@ describe("C 代號註銷案", () => {
     expect(nextCancelCode(["CF712", "C02", "C09"])).toBe("C10");
     expect(nextCancelCode(["CF712"])).toBe("C01");
   });
-  it("事務所收據列出折扣後代辦費與規費", () => {
+  it("事務所收據只列折扣後代辦費，不列政府規費", () => {
     const r = { quote_amount: 10000, discount: 1000, deposit_invoice_amount: 0, deposit_received_amount: 0, final_invoice_amount: 0, government_fee: 300, other_fee: 0, final_received_amount: 0, extra_fees: [] };
-    expect(officeReceiptRows(r)).toEqual([{ label: "工商代辦費", amount: 9000 }, { label: "規費", amount: 300 }]);
+    expect(officeReceiptRows(r)).toEqual([{ label: "工商代辦費", amount: 9000 }]);
   });
 });
 

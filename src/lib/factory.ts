@@ -144,13 +144,10 @@ export function nextCancelCode(codes: (string | null | undefined)[]): string {
   for (const c of codes) { const m = /^C(\d+)/i.exec((c ?? "").trim()); if (m) max = Math.max(max, Number(m[1])); }
   return `C${String(max + 1).padStart(2, "0")}`;
 }
-/** 事務所收據項目（公司註銷）：顧問費（折扣後）、規費、其他費用、自訂費用。 */
+/** 事務所收據項目（公司註銷）：只列折扣後代辦費。 */
 export function officeReceiptRows(r: ProjectArLike): { label: string; amount: number }[] {
   return [
     { label: "工商代辦費", amount: netQuote(r) },
-    { label: "規費", amount: n(r.government_fee) },
-    { label: "其他費用", amount: n(r.other_fee) },
-    ...extraFees(r.extra_fees),
   ].filter((x) => x.amount);
 }
 
