@@ -135,5 +135,106 @@ else:
         self.assertEqual(list(self.root.glob("*.bak")), [])
 
 
+
+BOOTSTRAP = ("$s=[Console]::In.ReadToEnd(); try { Invoke-Expression $s; exit $global:ARExit } "
+             "catch { Write-Host $_.Exception.Message -ForegroundColor Red; exit 1 }")
+
+STUBS = r"""
+$global:T = @{ State = 'Ready'; Last = [datetime]'2000-01-01'; Result = 0; Runs = 0 }
+function Get-ScheduledTask { param($TaskName, $ErrorAction)
+  if ($TaskName -ne 'ARSystemUpdate') { return $null }
+  [pscustomobject]@{ State = $global:T.State } }
+function Get-ScheduledTaskInfo { param($TaskName)
+  [pscustomobject]@{ LastRunTime = $global:T.Last; LastTaskResult = $global:T.Result } }
+function Start-ScheduledTask { param($TaskName)
+  $global:T.Runs++
+  Add-Content -Path $env:AR_RUNS -Value 'run'
+  if ($env:AR_TASK -eq 'stuck') { $global:T.State = 'Running'; return }
+  if ($env:AR_TASK -eq 'pull') { git -C $env:AR_REPO_DIR pull --ff-only -q 2>&1 | Out-Null }
+  $global:T.Last = Get-Date; $global:T.Result = 0 }
+function Invoke-WebRequest { [pscustomobject]@{ StatusCode = 200 } }
+"""
+
+
+class RemoteRunTests(unittest.TestCase):
+    """remote-update-run.ps1 must report success only when the host is on the newest code."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="ar-remote-")
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.pwsh = os.environ.get("AR_TEST_PWSH", "pwsh")
+        # Fake git keeps host state in a JSON file (no real repositories needed).
+        self.host = root / "host"
+        (self.host / ".git").mkdir(parents=True)
+        self.state = root / "git-state.json"
+        self.state.write_text(json.dumps({"head": "3cc0280", "origin": "b7fd032", "dirty": ""}))
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "git"
+        fake.write_text("""#!/usr/bin/env python3
+import json, os, sys
+p = os.environ['AR_GIT_STATE']; st = json.load(open(p))
+a = sys.argv[1:]
+if a[:1] == ['-C']: a = a[2:]
+def save(): json.dump(st, open(p, 'w'))
+def ff():
+    if st['dirty']:
+        print('error: Your local changes to the following files would be overwritten by merge:', file=sys.stderr)
+        print('\t' + st['dirty'], file=sys.stderr); sys.exit(1)
+    st['head'] = st['origin']; save()
+if a == ['rev-parse', '--abbrev-ref', 'HEAD']: print('main')
+elif a[:2] == ['rev-parse', '--short']: print(st['origin'] if a[2].startswith('origin/') else st['head'])
+elif a[:2] == ['log', '-1']:
+    ref = st['origin'] if len(a) > 3 else st['head']; print(ref + ' version ' + ref)
+elif a[0] == 'fetch': pass
+elif a[0] in ('merge', 'pull'): ff()
+elif a[0] == 'status': print(' M ' + st['dirty'] if st['dirty'] else '')
+else: sys.exit(9)
+""")
+        fake.chmod(0o755)
+        self.bin = bin_dir
+        self.newest = "b7fd032"
+        self.runs = root / "runs.txt"
+        self.script = (Path(__file__).resolve().parent / "remote-update-run.ps1").read_text()
+
+    def run_remote(self, task):
+        env = {**os.environ, "AR_REPO_DIR": str(self.host), "AR_TASK": task, "AR_RUNS": str(self.runs),
+               "AR_POLL_SECONDS": "0.1", "AR_WAIT_MINUTES": "0.05", "AR_GIT_STATE": str(self.state),
+               "PATH": str(self.bin) + os.pathsep + os.environ.get("PATH", "")}
+        return subprocess.run([self.pwsh, "-NoProfile", "-Command", BOOTSTRAP], input=STUBS + self.script,
+                              env=env, capture_output=True, text=True, timeout=60)
+
+    def host_head(self):
+        return json.loads(self.state.read_text())["head"]
+
+    def task_runs(self):
+        return len(self.runs.read_text().splitlines()) if self.runs.exists() else 0
+
+    def test_success_when_host_task_pulls_new_version(self):
+        r = self.run_remote("pull")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.host_head(), self.newest)
+        self.assertEqual(self.task_runs(), 1)
+
+    def test_task_that_skips_download_is_caught_then_fixed_and_rebuilt(self):
+        r = self.run_remote("nopull")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.host_head(), self.newest)
+        self.assertEqual(self.task_runs(), 2)
+
+    def test_local_change_blocking_update_fails_and_names_file(self):
+        self.state.write_text(json.dumps({"head": "3cc0280", "origin": "b7fd032", "dirty": "app.txt"}))
+        r = self.run_remote("nopull")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("could not take the new version", r.stdout)
+        self.assertIn("app.txt", r.stdout)
+        self.assertNotIn("Host version after update", r.stdout)
+
+    def test_stuck_task_fails_instead_of_reporting_complete(self):
+        r = self.run_remote("stuck")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("still running", r.stdout)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

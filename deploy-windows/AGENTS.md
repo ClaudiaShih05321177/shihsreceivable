@@ -4,3 +4,4 @@
 - Keep the reviewed, idempotent local upgrade list in update-local-database.ps1; run it atomically with schema reload, never replay all Cloud migrations. Why: local databases already contain production rows and separate migration history.
 - Install the Compose prerequisite into the host's existing update.bat with a backup; preserve its commands, task action and .env. Why: the host's Compose setup is not stored in this repository.
 - Run test-update.py with real PowerShell and mocked Docker for deployment changes. Why: Linux preview cannot execute Windows scheduled tasks or reach the company host.
+- Remote update reports success only when host HEAD equals origin after the host task finishes; the checker is piped over SSH from the caller's copy. Why: an old host script once reported 'complete' while still on the old version.
