@@ -37,7 +37,7 @@ function InvoiceReceipt() {
   const rows = itemEntries(inv.items as FeeItems).map((i) => ({ label: `${statementItemPrefix(inv, i.name)}${feeLabel(i.name, inv.item_years)}`, amount: i.amount }));
   return <main className="min-h-screen bg-muted/40 px-4 py-6 print:bg-background print:p-0">
     <div className="mx-auto mb-4 flex max-w-[720px] flex-wrap justify-between gap-2 print:hidden">
-      <Button variant="outline" onClick={() => window.history.back()}><ArrowLeft />返回</Button>
+      <Button variant="outline" asChild><Link to="/invoices/$id" params={{ id: inv.id }}><ArrowLeft />返回</Link></Button>
       <Button onClick={() => window.print()}><Printer />列印 / 存成 PDF</Button>
     </div>
     <OfficeReceipt
