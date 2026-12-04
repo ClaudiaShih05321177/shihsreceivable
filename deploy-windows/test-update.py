@@ -1,0 +1,139 @@
+"""Run with AR_TEST_PWSH=/path/to/pwsh python3 deploy-windows/test-update.py.
+
+Uses real PowerShell with a fake Docker executable; never touches a real DB.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+class HostUpdateTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="ar-update-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "host with spaces"
+        self.root.mkdir()
+        self.deploy = self.root / "deploy-windows"
+        self.deploy.mkdir()
+        source = Path(__file__).resolve().parent
+        for name in ("update-local-database.ps1", "update-local-database.bat",
+                     "install-compose-update.ps1", "update-vat-refund.sql"):
+            shutil.copyfile(source / name, self.deploy / name)
+        migrations = self.root / "drizzle" / "migrations"
+        migrations.mkdir(parents=True)
+        for name in ("0064_payment_check_details.sql", "0065_statement_signature.sql"):
+            shutil.copyfile(source.parent / "drizzle" / "migrations" / name, migrations / name)
+        self.calls = self.root / "docker-calls.jsonl"
+        self.sql = self.root / "upgrade.sql"
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        docker = bin_dir / "docker"
+        docker.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+with open(os.environ['AR_MOCK_CALLS'], 'a') as f:
+    f.write(json.dumps(args) + '\\n')
+mode = os.environ.get('AR_MOCK_MODE', 'success')
+if args[0] == 'ps':
+    if mode == 'offline': sys.exit(1)
+    print('wrong_database' if mode == 'missing' else 'supabase_db_vqxjljihotvlvglbqvgp')
+elif args[0] == 'exec':
+    Path(os.environ['AR_MOCK_SQL']).write_text(sys.stdin.read())
+    if mode == 'sql_error': sys.exit(3)
+else:
+    sys.exit(9)
+""")
+        docker.chmod(0o755)
+        self.env = {**os.environ,
+                    "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", ""),
+                    "AR_MOCK_CALLS": str(self.calls), "AR_MOCK_SQL": str(self.sql)}
+        self.pwsh = os.environ.get("AR_TEST_PWSH", "pwsh")
+
+    def run_script(self, name, *args, mode="success"):
+        return subprocess.run(
+            [self.pwsh, "-NoProfile", "-File", str(self.deploy / name), *args],
+            env={**self.env, "AR_MOCK_MODE": mode}, capture_output=True, text=True,
+            timeout=30)
+
+    def docker_calls(self):
+        return [json.loads(line) for line in self.calls.read_text().splitlines()]
+
+    def test_refund_and_prior_upgrades_are_atomic_and_reload_on_every_run(self):
+        for _ in range(2):
+            result = self.run_script("update-local-database.ps1")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = self.docker_calls()
+        upgrades = [args for args in calls if args[0] == "exec"]
+        self.assertEqual(len(upgrades), 2)
+        for args in upgrades:
+            self.assertEqual(args[2], "supabase_db_vqxjljihotvlvglbqvgp")
+            self.assertIn("ON_ERROR_STOP=1", args)
+            self.assertIn("--single-transaction", args)
+            self.assertEqual(args[-2:], ["-f", "-"])
+        sql = self.sql.read_text()
+        self.assertIn("ADD COLUMN IF NOT EXISTS vat_refund", sql)
+        self.assertIn("ADD COLUMN IF NOT EXISTS check_no", sql)
+        self.assertIn("ADD COLUMN IF NOT EXISTS statement_name", sql)
+        self.assertLess(sql.index("ADD COLUMN IF NOT EXISTS vat_refund"),
+                        sql.index("NOTIFY pgrst, 'reload schema'"))
+
+    def test_database_error_returns_failure(self):
+        result = self.run_script("update-local-database.ps1", mode="sql_error")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(self.docker_calls()), 2)
+
+    def test_missing_or_unavailable_database_never_runs_sql(self):
+        for mode in ("missing", "offline"):
+            result = self.run_script("update-local-database.ps1", mode=mode)
+            self.assertEqual(result.returncode, 1)
+        self.assertTrue(all(args[0] == "ps" for args in self.docker_calls()))
+        self.assertFalse(self.sql.exists())
+
+    def test_missing_upgrade_never_contacts_docker(self):
+        (self.deploy / "update-vat-refund.sql").unlink()
+        result = self.run_script("update-local-database.ps1")
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(self.calls.exists())
+
+    def test_existing_scheduled_update_is_preserved_and_hook_precedes_rebuild(self):
+        for compose in ("docker compose up -d --build ar-web",
+                        "call docker-compose build ar-web"):
+            with self.subTest(compose=compose):
+                script = self.root / "update.bat"
+                original = ("@echo off\r\ncd /d D:\\SYS\\AR-SYSTEM\r\n"
+                            "git pull\r\n" + compose + "\r\nexit /b %errorlevel%\r\n").encode()
+                script.write_bytes(original)
+                local_env = self.root / ".env"
+                local_env.write_bytes(b"LOCAL_SETTING=preserve-this\r\n")
+                result = self.run_script("install-compose-update.ps1", "-UpdateScript", str(script))
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                updated = script.read_text()
+                hook = 'call "%~dp0deploy-windows\\update-local-database.bat"'
+                self.assertLess(updated.index("git pull"), updated.index(hook))
+                self.assertLess(updated.index(hook), updated.index("if errorlevel 1 exit /b 1"))
+                self.assertLess(updated.index("if errorlevel 1 exit /b 1"), updated.index(compose))
+                backups = list(self.root.glob("update.bat.before-database-upgrade-*.bak"))
+                self.assertTrue(any(path.read_bytes() == original for path in backups))
+                before = script.read_bytes()
+                second = self.run_script("install-compose-update.ps1", "-UpdateScript", str(script))
+                self.assertEqual(second.returncode, 0)
+                self.assertEqual(script.read_bytes(), before)
+                self.assertEqual(local_env.read_bytes(), b"LOCAL_SETTING=preserve-this\r\n")
+
+    def test_unrecognized_script_is_not_overwritten(self):
+        script = self.root / "update.bat"
+        original = b"@echo off\r\necho docker compose up --build\r\n"
+        script.write_bytes(original)
+        result = self.run_script("install-compose-update.ps1", "-UpdateScript", str(script))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(script.read_bytes(), original)
+        self.assertEqual(list(self.root.glob("*.bak")), [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

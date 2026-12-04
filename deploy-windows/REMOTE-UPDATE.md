@@ -21,6 +21,22 @@
 
 遠端更新會在主機執行原本的完整更新流程：保留主機連線設定、抓取新版程式、安裝套件、更新本機資料庫欄位、重新啟動 3001 網頁，最後檢查網頁是否恢復回應。主機更新時，網頁會短暫無法使用。
 
+## 公司現有 Docker Compose 排程（ARSystemUpdate）
+
+若公司主機的排程是執行 `D:\SYS\AR-SYSTEM\update.bat`，這是另一個既有更新入口，不會自動使用 `update-system.bat`。
+
+取得新版 `deploy-windows` 檔案後，在公司主機的 PowerShell（也可透過既有遠端連線）**執行一次**：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\SYS\AR-SYSTEM\deploy-windows\install-compose-update.ps1
+```
+
+這會備份原本的 `update.bat`，在第一個 Docker Compose `up`／`build` 指令前加入補欄位步驟，保留其他更新指令、排程及 `.env`。重複執行不會重複插入。若找不到獨立的 Compose 指令，安裝會停止且不改原檔。
+
+此後每次 ARSystemUpdate 更新都先在指定的本機資料庫容器補齊支票、署名及本期退稅欄位，並送出 `NOTIFY pgrst, 'reload schema'`，成功後才重建網頁。所有補欄位在同一交易執行，可重複執行；資料庫未運作、檔案缺失或 SQL 失敗都會回傳失敗並阻止重建，不會跳過資料庫卻顯示成功。
+
+日後新增需要主機同步的欄位，須提供可重複執行的本機升級 SQL，加入 `update-local-database.ps1` 的清單；不會盲目重跑整份歷史變更。這次未連線至公司主機，須完成上述一次性安裝，再實際執行 ARSystemUpdate 確認更新紀錄。
+
 ## 無法連線時
 
 - 自己的電腦必須連接公司內網；人在外面時，需先連公司 VPN，不能直接透過網際網路連進主機。

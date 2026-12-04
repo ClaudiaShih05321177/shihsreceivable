@@ -1,0 +1,6 @@
+# Windows deployment rules
+
+- Both Compose scheduled updates and manual web updates must call update-local-database.bat before rebuilding/starting web; fail closed on errors. Why: new code must not run against missing columns.
+- Keep the reviewed, idempotent local upgrade list in update-local-database.ps1; run it atomically with schema reload, never replay all Cloud migrations. Why: local databases already contain production rows and separate migration history.
+- Install the Compose prerequisite into the host's existing update.bat with a backup; preserve its commands, task action and .env. Why: the host's Compose setup is not stored in this repository.
+- Run test-update.py with real PowerShell and mocked Docker for deployment changes. Why: Linux preview cannot execute Windows scheduled tasks or reach the company host.
