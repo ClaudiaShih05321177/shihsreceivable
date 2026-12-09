@@ -5,3 +5,4 @@
 - Install the Compose prerequisite into the host's existing update.bat with a backup; preserve its commands, task action and .env. Why: the host's Compose setup is not stored in this repository.
 - Run test-update.py with real PowerShell and mocked Docker for deployment changes. Why: Linux preview cannot execute Windows scheduled tasks or reach the company host.
 - Remote update reports success only when host HEAD equals origin after the host task finishes; the checker is piped over SSH from the caller's copy. Why: an old host script once reported 'complete' while still on the old version.
+- Upgrade SQL files run by update-local-database.ps1 must be pure ASCII (write Chinese literals as U&'\XXXX'); the script also reads UTF-8 and sets PGCLIENTENCODING. Why: Windows PowerShell 5.1 turned '結案' into '???' and aborted a host update.

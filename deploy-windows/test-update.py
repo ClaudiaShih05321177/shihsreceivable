@@ -72,11 +72,12 @@ else:
         upgrades = [args for args in calls if args[0] == "exec"]
         self.assertEqual(len(upgrades), 2)
         for args in upgrades:
-            self.assertEqual(args[2], "supabase_db_vqxjljihotvlvglbqvgp")
+            self.assertEqual(args[2:5], ["-e", "PGCLIENTENCODING=UTF8", "supabase_db_vqxjljihotvlvglbqvgp"])
             self.assertIn("ON_ERROR_STOP=1", args)
             self.assertIn("--single-transaction", args)
             self.assertEqual(args[-2:], ["-f", "-"])
         sql = self.sql.read_text()
+        self.assertTrue(sql.isascii(), "upgrade SQL must be ASCII; use U&'' escapes for Chinese")
         self.assertIn("ADD COLUMN IF NOT EXISTS vat_refund", sql)
         self.assertIn("ADD COLUMN IF NOT EXISTS check_no", sql)
         self.assertIn("ADD COLUMN IF NOT EXISTS statement_name", sql)

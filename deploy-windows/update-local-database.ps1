@@ -20,7 +20,7 @@ try {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Required database upgrade is missing: $relativePath"
         }
-        $statements += Get-Content -LiteralPath $path -Raw
+        $statements += Get-Content -LiteralPath $path -Raw -Encoding UTF8
     }
 
     $running = @(& docker ps --format '{{.Names}}')
@@ -36,7 +36,7 @@ try {
     $statements += "NOTIFY pgrst, 'reload schema';"
     $sql = $statements -join "`n"
     Write-Host 'Updating local database columns and reloading the API schema...'
-    $sql | & docker exec -i $DatabaseContainer psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres -f -
+    $sql | & docker exec -i -e PGCLIENTENCODING=UTF8 $DatabaseContainer psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres -f -
     if ($LASTEXITCODE -ne 0) {
         throw 'Database upgrade failed and was rolled back. Web rebuild stopped; existing data was preserved.'
     }
