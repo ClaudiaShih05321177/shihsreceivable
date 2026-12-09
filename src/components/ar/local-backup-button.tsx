@@ -13,7 +13,7 @@ const TABLES = [
 const CUSTOMER_COLS =
   "id,name,tax_id,contact_person,phone,email,address,notes,created_by,created_at,updated_at,customer_code,billing_type,bookkeeping_fee,stationery_fee,settlement_fee,suspended_period,staff_code,archived_at,last_change_year,remitter_aliases";
 const FILING_COLS =
-  "id,customer_id,case_type,stage,filed_date,approved_date,advance_fee,invoice_id,notes,created_by,created_at,updated_at,company_name,route,tax_filed_date,tax_approved_date,stamp_fee,customer_code,special_authority,special_filed_date,special_approved_date,change_detail,suspended_period,extra_fees";
+  "id,customer_id,case_type,stage,filed_date,approved_date,advance_fee,invoice_id,billing_exempt,notes,created_by,created_at,updated_at,company_name,route,tax_filed_date,tax_approved_date,stamp_fee,customer_code,special_authority,special_filed_date,special_approved_date,change_detail,suspended_period,extra_fees";
 
 async function fetchAll(table: string, cols: string) {
   const rows: Record<string, unknown>[] = [];

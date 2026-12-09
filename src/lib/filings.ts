@@ -4,6 +4,17 @@ import { bookkeepingCollectionMonth, otherKey, type FeeItems } from "./receivabl
 export const FILING_STAGES = ["預查", "送件", "核准", "國稅局送件", "國稅局核准", "結案"] as const;
 export type FilingStage = (typeof FILING_STAGES)[number];
 
+type FilingBillingState = { stage: string; invoice_id: string | null; billing_exempt?: boolean };
+
+/** 免立帳須手動設定，不以金額是否為零判定。 */
+export function filingPendingBilling(f: FilingBillingState): boolean {
+  return f.stage === "結案" && !f.invoice_id && !f.billing_exempt;
+}
+
+export function canSetFilingBillingExempt(isAdmin: boolean, f: FilingBillingState): boolean {
+  return isAdmin && f.stage === "結案" && !f.invoice_id;
+}
+
 /** 送件流程：主管機關（經濟部、縣市政府、教育局等）送完接國稅局、只送主管機關，或只送國稅局。 */
 export const FILING_ROUTES = ["主管機關+國稅局", "只送主管機關", "只送國稅局"] as const;
 export const TAX_ONLY_ROUTE = "只送國稅局";

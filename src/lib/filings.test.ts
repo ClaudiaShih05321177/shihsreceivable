@@ -1,8 +1,32 @@
 import { scheduledCustomerFees } from "./receivables";
 import { describe, expect, it } from "vitest";
 
-import { filingInvoiceItems, filingTotal, nextStage } from "./filings";
+import { filingInvoiceItems, filingTotal, nextStage, filingPendingBilling, canSetFilingBillingExempt } from "./filings";
 import { feeLabel } from "./fee-labels";
+
+describe("手動免立帳", () => {
+  const closed = { stage: "結案", invoice_id: null, billing_exempt: false };
+  it("免立帳案件保留結案但不列待立帳，取消後恢復待立帳", () => {
+    expect(filingPendingBilling(closed)).toBe(true);
+    const exempt = { ...closed, billing_exempt: true };
+    expect(filingPendingBilling(exempt)).toBe(false);
+    expect(exempt.stage).toBe("結案");
+    expect(filingPendingBilling({ ...exempt, billing_exempt: false })).toBe(true);
+  });
+  it("未手動設定的零費用案件仍待立帳", () => {
+    const zeroFeeCase = { ...closed, service_fee: 0, advance_fee: 0, stamp_fee: 0 };
+    expect(filingPendingBilling(zeroFeeCase)).toBe(true);
+  });
+  it("只有管理員可設定免立帳", () => {
+    expect(canSetFilingBillingExempt(true, closed)).toBe(true);
+    expect(canSetFilingBillingExempt(false, closed)).toBe(false);
+  });
+  it("進行中與已立帳案件不能免立帳", () => {
+    expect(canSetFilingBillingExempt(true, { ...closed, stage: "送件" })).toBe(false);
+    expect(canSetFilingBillingExempt(true, { ...closed, invoice_id: "posted-invoice" })).toBe(false);
+    expect(filingPendingBilling({ ...closed, invoice_id: "posted-invoice" })).toBe(false);
+  });
+});
 
 describe("nextStage", () => {
   it("依序推進 預查→送件→核准→國稅局送件", () => {

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { CheckCircle2, Plus, RotateCcw, Printer, Receipt, Search, Trash2 } from "lucide-react";
+import { Ban, CheckCircle2, Plus, RotateCcw, Printer, Receipt, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { FILING_STAGES, routeHasAuthority, routeHasTaxBureau, feeItemsTotal, filingBillingPeriod, filingInvoiceItems, filingName, mergeFeeItems, billingTypeOnClose, canCloseFiling, taxBureauPending, reopenStage, filingExtraFees } from "@/lib/filings";
+import { FILING_STAGES, routeHasAuthority, routeHasTaxBureau, feeItemsTotal, filingBillingPeriod, filingInvoiceItems, filingName, mergeFeeItems, billingTypeOnClose, canCloseFiling, taxBureauPending, reopenStage, filingExtraFees, filingPendingBilling, canSetFilingBillingExempt } from "@/lib/filings";
 import { customersQuery, filingServiceFeesQuery, filingsQuery, invoicesQuery, meQuery, type Filing } from "@/lib/queries";
 import { filingYearStats } from "@/lib/filing-stats";
 import { formatDate, scheduledCustomerFees, todayISO } from "@/lib/receivables";
@@ -53,12 +53,40 @@ function FilingsPage() {
 
   const counts = Object.fromEntries(FILING_STAGES.map((s) => [s, filings.filter((f) => f.stage === s).length]));
   const openCount = filings.filter((f) => f.stage !== "結案").length;
-  const pendingBill = (f: Filing) => f.stage === "結案" && !f.invoice_id;
+  const pendingBill = filingPendingBilling;
   const rows = filings.filter((f) => (stage === "all" ? true : stage === "open" ? f.stage !== "結案" : stage === "pending" ? pendingBill(f) : f.stage === stage) && matches(f))
     .sort((a, b) => compareCustomerCode(filingCustomerCode(a.customer?.customer_code, a.customer_code), filingCustomerCode(b.customer?.customer_code, b.customer_code), filingName(a), filingName(b)));
 
   const canClose = canCloseFiling(me.isAdmin, me.staffCode);
   const pendingCount = filings.filter(pendingBill).length;
+
+  const exemption = useMutation({
+    mutationFn: async ({ filing, exempt }: { filing: Filing; exempt: boolean }) => {
+      if (!canSetFilingBillingExempt(me.isAdmin, filing)) throw new Error("只有管理員能設定已結案且尚未立帳的案件");
+      const { error } = await supabase.rpc("set_filing_billing_exempt", { _filing_id: filing.id, _exempt: exempt });
+      if (error) throw error;
+      return exempt;
+    },
+    onSuccess: (exempt) => {
+      toast.success(exempt ? "已設為免立帳，案件保留在結案" : "已恢復待立帳");
+      qc.invalidateQueries({ queryKey: ["filings"] });
+    },
+    onError: (e) => toast.error(saveErrorMessage(e), { duration: 12000 }),
+  });
+
+  const exemptionButton = (f: Filing) => canSetFilingBillingExempt(me.isAdmin, f) && (
+    <Button variant="ghost" size="sm" disabled={exemption.isPending || bill.isPending}
+      aria-label={`${filingName(f)} ${f.billing_exempt ? "恢復待立帳" : "免立帳"}`}
+      onClick={() => {
+        const exempt = !f.billing_exempt;
+        if (window.confirm(exempt ? `將「${filingName(f)}」設為免立帳？不產生帳款，保留案件及原費用。` : `將「${filingName(f)}」恢復待立帳？`)) {
+          exemption.mutate({ filing: f, exempt });
+        }
+      }}>
+      {f.billing_exempt ? <RotateCcw className="size-3.5" /> : <Ban className="size-3.5" />}
+      {f.billing_exempt ? "恢復待立帳" : "免立帳"}
+    </Button>
+  );
 
   const close = useMutation({
     mutationFn: async (filing: Filing) => {
@@ -203,7 +231,7 @@ function FilingsPage() {
                   "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
                   f.stage === "結案" ? "bg-primary/10 text-primary" : f.stage.includes("核准") ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground",
                 )}>
-                  {f.stage}
+                  {f.stage}{f.stage === "結案" && f.billing_exempt ? " · 免立帳" : ""}
                 </span>
               </div>
               <div className="mt-1 text-sm text-muted-foreground">
@@ -235,10 +263,11 @@ function FilingsPage() {
                   </Button>
                 )}
                 {me.isAdmin && pendingBill(f) && (
-                  <Button variant="ghost" size="sm" onClick={() => bill.mutate(f)} disabled={bill.isPending} aria-label={`${filingName(f)} 立帳`}>
+                  <Button variant="ghost" size="sm" onClick={() => bill.mutate(f)} disabled={bill.isPending || exemption.isPending} aria-label={`${filingName(f)} 立帳`}>
                     <Receipt className="size-3.5" /> 立帳
                   </Button>
                 )}
+                {exemptionButton(f)}
                 {me.isAdmin && (
                   <Button
                     variant="ghost"
@@ -288,7 +317,7 @@ function FilingsPage() {
                     "rounded-full px-2 py-0.5 text-xs font-medium",
                     f.stage === "結案" ? "bg-primary/10 text-primary" : f.stage.includes("核准") ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground",
                   )}>
-                    {f.stage}
+                    {f.stage}{f.stage === "結案" && f.billing_exempt ? " · 免立帳" : ""}
                   </span>
                 </TableCell>
                 <TableCell className="text-xs whitespace-nowrap">{f.route}</TableCell>
@@ -320,10 +349,11 @@ function FilingsPage() {
                       </Button>
                     )}
                     {me.isAdmin && pendingBill(f) && (
-                      <Button variant="ghost" size="sm" onClick={() => bill.mutate(f)} disabled={bill.isPending} aria-label={`${filingName(f)} 立帳`}>
+                      <Button variant="ghost" size="sm" onClick={() => bill.mutate(f)} disabled={bill.isPending || exemption.isPending} aria-label={`${filingName(f)} 立帳`}>
                         <Receipt className="size-3.5" /> 立帳
                       </Button>
                     )}
+                    {exemptionButton(f)}
                     {me.isAdmin && (
                       <Button
                         variant="ghost"

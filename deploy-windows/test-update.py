@@ -21,7 +21,8 @@ class HostUpdateTests(unittest.TestCase):
         self.deploy.mkdir()
         source = Path(__file__).resolve().parent
         for name in ("update-local-database.ps1", "update-local-database.bat",
-                     "install-compose-update.ps1", "update-vat-refund.sql"):
+                     "install-compose-update.ps1", "update-vat-refund.sql",
+                     "update-filing-billing-exemption.sql"):
             shutil.copyfile(source / name, self.deploy / name)
         migrations = self.root / "drizzle" / "migrations"
         migrations.mkdir(parents=True)
@@ -79,6 +80,10 @@ else:
         self.assertIn("ADD COLUMN IF NOT EXISTS vat_refund", sql)
         self.assertIn("ADD COLUMN IF NOT EXISTS check_no", sql)
         self.assertIn("ADD COLUMN IF NOT EXISTS statement_name", sql)
+        self.assertIn("ADD COLUMN IF NOT EXISTS billing_exempt", sql)
+        self.assertIn("set_filing_billing_exempt", sql)
+        self.assertLess(sql.index("ADD COLUMN IF NOT EXISTS billing_exempt"),
+                        sql.index("NOTIFY pgrst, 'reload schema'"))
         self.assertLess(sql.index("ADD COLUMN IF NOT EXISTS vat_refund"),
                         sql.index("NOTIFY pgrst, 'reload schema'"))
 

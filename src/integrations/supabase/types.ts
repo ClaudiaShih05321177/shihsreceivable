@@ -323,6 +323,7 @@ export type Database = {
         Row: {
           advance_fee: number
           approved_date: string | null
+          billing_exempt: boolean
           case_type: string
           change_detail: string | null
           company_name: string | null
@@ -351,6 +352,7 @@ export type Database = {
         Insert: {
           advance_fee?: number
           approved_date?: string | null
+          billing_exempt?: boolean
           case_type: string
           change_detail?: string | null
           company_name?: string | null
@@ -378,6 +380,7 @@ export type Database = {
         Update: {
           advance_fee?: number
           approved_date?: string | null
+          billing_exempt?: boolean
           case_type?: string
           change_detail?: string | null
           company_name?: string | null
@@ -716,6 +719,10 @@ export type Database = {
       is_member: { Args: { _user_id: string }; Returns: boolean }
       set_factory_quote_terms: {
         Args: { _id: string; _terms: Json }
+        Returns: undefined
+      }
+      set_filing_billing_exempt: {
+        Args: { _exempt: boolean; _filing_id: string }
         Returns: undefined
       }
       set_filing_customer_code: {
