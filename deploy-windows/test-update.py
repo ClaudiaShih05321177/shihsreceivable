@@ -78,6 +78,8 @@ else:
             self.assertEqual(args[-2:], ["-f", "-"])
         sql = self.sql.read_text()
         self.assertTrue(sql.isascii(), "upgrade SQL must be ASCII; use U&'' escapes for Chinese")
+        self.assertNotRegex(sql, r"RAISE\s+EXCEPTION\s+U&'",
+                            "PL/pgSQL RAISE needs a plain format string: RAISE EXCEPTION '%', U&'...'")
         self.assertIn("ADD COLUMN IF NOT EXISTS vat_refund", sql)
         self.assertIn("ADD COLUMN IF NOT EXISTS check_no", sql)
         self.assertIn("ADD COLUMN IF NOT EXISTS statement_name", sql)
