@@ -22,7 +22,8 @@ class HostUpdateTests(unittest.TestCase):
         source = Path(__file__).resolve().parent
         for name in ("update-local-database.ps1", "update-local-database.bat",
                      "install-compose-update.ps1", "update-vat-refund.sql",
-                     "update-filing-billing-exemption.sql"):
+                     "update-filing-billing-exemption.sql",
+                     "update-filing-customer-profile.sql"):
             shutil.copyfile(source / name, self.deploy / name)
         migrations = self.root / "drizzle" / "migrations"
         migrations.mkdir(parents=True)

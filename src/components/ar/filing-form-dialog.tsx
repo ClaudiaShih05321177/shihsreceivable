@@ -95,6 +95,22 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
       : current);
   }, [open, directory, filing?.customer_id]);
 
+  // 既有客戶的公司名稱／負責人／地址（變更登記時由工商專員更新，連動客戶資料）。
+  const [profile, setProfile] = useState<{ id: string; name: string; contact: string; address: string } | null>(null);
+  const [profileOrig, setProfileOrig] = useState<string>("");
+  useEffect(() => {
+    const id = form.customer_id;
+    if (!open || !id || id === NEW) { setProfile(null); setProfileOrig(""); return; }
+    let live = true;
+    supabase.rpc("filing_customer_profile", { _customer_id: id }).then(({ data }) => {
+      const r = data?.[0];
+      if (!live || !r) return;
+      const p = { id, name: r.name ?? "", contact: r.contact_person ?? "", address: r.address ?? "" };
+      setProfile(p); setProfileOrig(JSON.stringify(p));
+    });
+    return () => { live = false; };
+  }, [open, form.customer_id]);
+
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const options = [...directory];
   if (filing?.customer && !options.some((c) => c.id === filing.customer?.id)) options.push(filing.customer);
@@ -181,6 +197,11 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
         const { error } = await supabase.rpc("set_filing_service_fee", { _filing_id: id, _fee: money(form.service_fee) });
         if (error) throw error;
       }
+      if (profile && profile.id === row.customer_id && JSON.stringify(profile) !== profileOrig) {
+        if (!profile.name.trim()) throw new Error("請輸入公司名稱");
+        const { error: pErr } = await supabase.rpc("set_filing_customer_profile", { _customer_id: profile.id, _name: profile.name, _contact: profile.contact, _address: profile.address });
+        if (pErr) throw pErr;
+      }
       // 客戶代碼寫回客戶資料，前兩碼即會計專員（管理員/CA/MN/CL）。
       const code = form.customer_code.trim().toUpperCase();
       const current = directory.find((c) => c.id === row.customer_id);
@@ -227,6 +248,23 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
             <CustomerPicker customers={[{ id: NEW, name: "＋ 新設立（尚無統編／客戶資料）", customer_code: null }, ...options]} value={form.customer_id} onSelect={pickCustomer} searchTaxId disabled={!!filing?.invoice_id || directoryPending || !!directoryError} />
             {directoryError && <p role="alert" className="text-sm text-destructive">客戶名冊載入失敗，請關閉後重新開啟。</p>}
           </div>
+          {profile && form.customer_id !== NEW && (
+            <div className="grid gap-3 rounded-md border p-3">
+              <p className="text-sm font-medium">公司資料（變更後同步更新客戶資料）</p>
+              <div className="grid gap-1.5">
+                <Label htmlFor="f-pname">公司名稱</Label>
+                <Input id="f-pname" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} maxLength={120} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="f-pcontact">負責人</Label>
+                <Input id="f-pcontact" value={profile.contact} onChange={(e) => setProfile({ ...profile, contact: e.target.value })} maxLength={60} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="f-paddr">地址</Label>
+                <Input id="f-paddr" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} maxLength={200} />
+              </div>
+            </div>
+          )}
           {form.customer_id === NEW && (
             <div className="grid gap-2">
               <Label htmlFor="f-company">新設立公司名稱</Label>

@@ -699,6 +699,14 @@ export type Database = {
           name: string
         }[]
       }
+      filing_customer_profile: {
+        Args: { _customer_id: string }
+        Returns: {
+          address: string
+          contact_person: string
+          name: string
+        }[]
+      }
       filing_directory_code: { Args: { _customer_id: string }; Returns: string }
       filing_service_fees: {
         Args: Record<PropertyKey, never>
@@ -727,6 +735,15 @@ export type Database = {
       }
       set_filing_customer_code: {
         Args: { _code: string; _customer_id: string }
+        Returns: undefined
+      }
+      set_filing_customer_profile: {
+        Args: {
+          _address: string
+          _contact: string
+          _customer_id: string
+          _name: string
+        }
         Returns: undefined
       }
       set_filing_service_fee: {
