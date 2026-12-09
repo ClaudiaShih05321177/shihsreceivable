@@ -271,6 +271,7 @@ describe("年度費用請款單標示", () => {
   it("1月結算費預設收前一年度", () => expect(statementItemPrefix(jan, "結算")).toBe("114年度"));
   it("同仁輸入的年度優先（晚請款）", () => expect(statementItemPrefix({ ...jan, item_years: { 文具: 115 } }, "文具")).toBe("115年度"));
   it("記帳費維持雙月期別", () => expect(statementItemPrefix(nov, "記帳費")).toBe("115年9-10月"));
+  it("扣繳二代依填寫月份加月", () => expect(statementItemPrefix({ ...nov, item_years: { __tax_months: { "2代A-B": "11-12", 薪資扣繳: "11" } } }, "2代A-B")).toBe("11-12月"));
   it("其他費用不加期別", () => expect(statementItemPrefix(nov, "印章")).toBe(""));
 });
 

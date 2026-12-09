@@ -179,7 +179,8 @@ export function feeYear(inv: { period_year: number | null; item_years?: unknown 
 export function statementItemPrefix(inv: { period_year: number | null; period_month: number | null; period_label: string | null; item_years?: unknown }, key: string): string {
   if (isAnnualFee(key)) { const y = feeYear(inv, key); return y ? `${y}年度` : ""; }
   if (key === "記帳費") return periodText(inv);
-  return "";
+  const m = taxItemMonths(inv.item_years)[key];
+  return m ? `${m}月` : "";
 }
 
 /** 停業客戶：記帳費、文具費、結算費一律為 0。 */
