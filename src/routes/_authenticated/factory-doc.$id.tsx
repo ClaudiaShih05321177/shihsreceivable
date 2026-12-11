@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { buildQuoteTerms, ENV_TERM_OPTIONS, INVOICE_STAGES, invoiceSummary, KINFENG, PAYMENT_TERM_OPTIONS, quoteSummary, readQuoteTerms, subtotalLabel, type InvoiceStage, type QuoteTermsConfig } from "@/lib/factory-docs";
 import { factoryRegistrationsQuery, meQuery } from "@/lib/queries";
 import { OFFICE } from "@/lib/billing";
-import { usesOfficeDocs } from "@/lib/factory";
+import { cancelKind, usesOfficeDocs } from "@/lib/factory";
 import { formatDate, formatTWD, todayISO } from "@/lib/receivables";
 
 type DocSearch = { type: "quote" | "invoice"; stage: InvoiceStage };
@@ -51,7 +51,7 @@ const Area = ({ v }: { v: string }) => (
   <span contentEditable suppressContentEditableWarning className="rounded-sm outline-none hover:bg-accent/60 focus:bg-accent/60 focus:ring-1 focus:ring-ring print:bg-transparent print:ring-0">{v}</span>
 );
 
-function TermsToolbar({ id, cfg, raw, canEdit }: { id: string; cfg: QuoteTermsConfig; raw: unknown; canEdit: boolean }) {
+function TermsToolbar({ id, cfg, raw, canEdit, hideTerms }: { id: string; cfg: QuoteTermsConfig; raw: unknown; canEdit: boolean; hideTerms?: boolean }) {
   const qc = useQueryClient();
   const [c, setC] = useState(cfg);
   const [extraDraft, setExtraDraft] = useState("");
@@ -70,10 +70,10 @@ function TermsToolbar({ id, cfg, raw, canEdit }: { id: string; cfg: QuoteTermsCo
   return (
     <div className="mx-auto mb-4 grid max-w-[760px] gap-2 rounded-md border bg-card p-3 text-sm print:hidden">
       <p className="font-semibold">報價條款設定 <span className="text-xs font-normal text-muted-foreground">（切換即自動儲存{save.isPending ? "…儲存中" : ""}）</span></p>
-      <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">環保</span>{ENV_TERM_OPTIONS.map((o) => <button key={o} type="button" className={chip(c.env === o)} onClick={() => update({ env: o })}>{o}</button>)}</div>
-      <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">產業園區</span><button type="button" className={chip(c.park)} onClick={() => update({ park: !c.park })}>{c.park ? "✓ 位於產業園區" : "不在產業園區"}</button><span className="ml-2 text-muted-foreground">科學園區</span><button type="button" className={chip(c.sciencePark)} onClick={() => update({ sciencePark: !c.sciencePark })}>{c.sciencePark ? "✓ 位於科學園區" : "不在科學園區"}</button></div>
-      <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">付款條件</span>{PAYMENT_TERM_OPTIONS.map((o) => <button key={o} type="button" className={chip(c.payment === o)} onClick={() => update({ payment: o })}>{o}</button>)}</div>
-      {c.payment === "自訂" && <input className="rounded-md border px-2 py-1" placeholder="輸入付款條件後按 Enter 或點別處儲存" value={c.customPayment} onChange={(e) => setC({ ...c, customPayment: e.target.value })} onBlur={() => save.mutate(c)} onKeyDown={(e) => e.key === "Enter" && save.mutate(c)} />}
+      {!hideTerms && <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">環保</span>{ENV_TERM_OPTIONS.map((o) => <button key={o} type="button" className={chip(c.env === o)} onClick={() => update({ env: o })}>{o}</button>)}</div>}
+      {!hideTerms && <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">產業園區</span><button type="button" className={chip(c.park)} onClick={() => update({ park: !c.park })}>{c.park ? "✓ 位於產業園區" : "不在產業園區"}</button><span className="ml-2 text-muted-foreground">科學園區</span><button type="button" className={chip(c.sciencePark)} onClick={() => update({ sciencePark: !c.sciencePark })}>{c.sciencePark ? "✓ 位於科學園區" : "不在科學園區"}</button></div>}
+      {!hideTerms && <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">付款條件</span>{PAYMENT_TERM_OPTIONS.map((o) => <button key={o} type="button" className={chip(c.payment === o)} onClick={() => update({ payment: o })}>{o}</button>)}</div>}
+      {!hideTerms && c.payment === "自訂" && <input className="rounded-md border px-2 py-1" placeholder="輸入付款條件後按 Enter 或點別處儲存" value={c.customPayment} onChange={(e) => setC({ ...c, customPayment: e.target.value })} onBlur={() => save.mutate(c)} onKeyDown={(e) => e.key === "Enter" && save.mutate(c)} />}
       <div className="flex flex-wrap items-center gap-2"><span className="w-16 text-muted-foreground">自訂條款</span>
         {c.extra.map((x, i) => <span key={i} className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">{x}<button type="button" aria-label="刪除條款" onClick={() => update({ extra: c.extra.filter((_, j) => j !== i) })}><X className="size-3" /></button></span>)}
         <input className="min-w-40 flex-1 rounded-md border px-2 py-1" placeholder="新增一條自訂條款" value={extraDraft} onChange={(e) => setExtraDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && extraDraft.trim()) { update({ extra: [...c.extra, extraDraft.trim()] }); setExtraDraft(""); } }} />
@@ -97,7 +97,8 @@ function FactoryDocPage() {
   const owner = r.company_name;
   const cell = "border border-foreground px-2 py-2";
   const termsCfg = readQuoteTerms(r.quote_terms, r.env_mode);
-  const terms = buildQuoteTerms(termsCfg);
+  const terms = buildQuoteTerms(termsCfg, r.application_item);
+  const cancelQuote = cancelKind(r.application_item) === "工廠註銷";
   const office = usesOfficeDocs(r.application_item);
   const issuer = office
     ? { name: OFFICE.name, taxId: OFFICE.taxId, address: OFFICE.address, phoneLine: OFFICE.phone, bank: OFFICE.bank, accountName: OFFICE.accountName, bankCode: OFFICE.bankCode, account: OFFICE.account, large: "/seals/office-seal-large.png", small: "/seals/office-seal-small-v3.png", seal: "事務所" }
@@ -119,7 +120,7 @@ function FactoryDocPage() {
           <Button onClick={() => window.print()}><Printer /> 列印 / 存成 PDF</Button>
         </div>
       </div>
-      {isQuote && <TermsToolbar id={r.id} cfg={termsCfg} raw={r.quote_terms} canEdit={canManageFactoryProgress(me)} />}
+      {isQuote && <TermsToolbar id={r.id} cfg={termsCfg} raw={r.quote_terms} canEdit={canManageFactoryProgress(me)} hideTerms={cancelQuote} />}
       <article className="mx-auto max-w-[760px] bg-card p-10 text-base leading-8 shadow print:max-w-none print:p-0 print:shadow-none">
         <header className="text-center">
           <h1 className="font-serif text-3xl font-bold tracking-[0.5em]">{isQuote ? "報價單" : "請款單"}</h1>
@@ -167,7 +168,7 @@ function FactoryDocPage() {
         {isQuote ? (
           <>
             <ol className="mt-4 list-decimal pl-6 text-base">{terms.map((t) => <li key={t}><Area v={t} /></li>)}</ol>
-            <p className="mt-2 text-base">聯絡人：{KINFENG.contact}{termsCfg.payment === "預付50%＋尾款" ? "　　報價單回傳後本司會開立預付金額之發票及請款單" : ""}</p>
+            <p className="mt-2 text-base">聯絡人：{KINFENG.contact}{termsCfg.payment === "預付50%＋尾款" && !cancelQuote ? "　　報價單回傳後本司會開立預付金額之發票及請款單" : ""}</p>
             <div className="mt-8 grid grid-cols-2 gap-6 text-base">
               <div className="h-44 border border-foreground p-2">訂購廠商簽章確認</div>
               <div className="flex h-44 flex-col border border-foreground p-2"><span>承辦公司簽章</span><div className="mt-2 flex min-w-0 items-end justify-center gap-2 print:gap-3"><img src={issuer.large} alt={`${issuer.seal}大章`} className="block h-auto w-[min(2.62cm,55%)] max-w-none shrink print:w-[2.62cm] print:shrink-0" /><img src={issuer.small} alt={`${issuer.seal}小章`} className="block h-auto w-[min(1.64cm,34%)] max-w-none shrink print:w-[1.64cm] print:shrink-0" /></div></div>

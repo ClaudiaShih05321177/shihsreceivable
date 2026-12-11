@@ -1,5 +1,5 @@
 /** 勤豐工商顧問 報價單／請款單內容（依使用者提供之 Excel 範本）。 */
-import { contractTotal, depositDue, depositTaxSplit, extraFees, issuesInvoice, netQuote, TAX_RATE, type ProjectArLike } from "./factory";
+import { cancelKind, contractTotal, depositDue, depositTaxSplit, extraFees, issuesInvoice, netQuote, TAX_RATE, type ProjectArLike } from "./factory";
 
 export const KINFENG = {
   name: "勤豐工商顧問有限公司",
@@ -104,7 +104,15 @@ export function readQuoteTerms(v: unknown, envMode?: string | null): QuoteTermsC
     extra: Array.isArray(o["extra"]) ? o["extra"].map(String).filter((x) => x.trim()) : [],
   };
 }
-export function buildQuoteTerms(c: QuoteTermsConfig): string[] {
+/** 工廠註銷報價備註定稿：註銷登記不繳工商科規費，付款為結案後一次付清顧問費。 */
+export const CANCEL_QUOTE_TERMS = [
+  "以上報價包含環保-土污判定申請，若判定為非公告事業即可申請工廠註銷登記。",
+  "若環保局環判函認定貴廠為土壤公告事業，需做土壤檢測後方能完成註銷登記。",
+  "註銷登記無需繳納工商科規費。",
+  "付款條件:結案後一次付清顧問費。請於請款後30日內付款。",
+];
+export function buildQuoteTerms(c: QuoteTermsConfig, applicationItem?: string | null): string[] {
+  if (cancelKind(applicationItem) === "工廠註銷") return [...CANCEL_QUOTE_TERMS, ...c.extra];
   const t: string[] = [];
   if (c.env === "包含環判") t.push("以上報價包含環保判定申請，若所有項目為非公告事業即可申請工廠登記。", "若環保局環判函認定貴廠為公告事業，需做相關其他環保設置，再依相關內容另行報價。");
   else if (c.env === "只跑環保") t.push("以上報價僅包含環保判定申請，不含工廠登記送件及其他主管機關審查。", "若環保局環判函認定貴廠為公告事業，需做相關其他環保設置，再依相關內容另行報價。");

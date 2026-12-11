@@ -85,6 +85,21 @@ describe("報價條款", () => {
     expect(t).toContain("付款條件:結案後付款。請於請款後30日內付款。");
     expect(t.some((x) => x.includes("工商科規費") || x.includes("預付"))).toBe(false);
   });
+  it("工廠註銷：備註為定稿 4 條，付款條件是一次付清顧問費且不含規費", () => {
+    const t = buildQuoteTerms(readQuoteTerms({}), "工廠註銷");
+    expect(t).toEqual([
+      "以上報價包含環保-土污判定申請，若判定為非公告事業即可申請工廠註銷登記。",
+      "若環保局環判函認定貴廠為土壤公告事業，需做土壤檢測後方能完成註銷登記。",
+      "註銷登記無需繳納工商科規費。",
+      "付款條件:結案後一次付清顧問費。請於請款後30日內付款。",
+    ]);
+    expect(t.some((x) => x.includes("及規費") || x.includes("預付"))).toBe(false);
+  });
+  it("工廠註銷仍保留自訂條款；其他案件與公司註銷不受影響", () => {
+    expect(buildQuoteTerms(readQuoteTerms({ extra: ["加值條款"] }), "工廠註銷")[4]).toBe("加值條款");
+    expect(buildQuoteTerms(readQuoteTerms({}), "工廠設立登記")).toHaveLength(4);
+    expect(buildQuoteTerms(readQuoteTerms({}), "公司註銷").some((x) => x.includes("土污"))).toBe(false);
+  });
 });
 
 const noInv = { ...base, invoice_type: "不開發票", deposit_invoice_amount: 0, deposit_received_amount: 30000 };
