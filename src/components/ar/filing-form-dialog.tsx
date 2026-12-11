@@ -179,7 +179,7 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
         extra_fees: filingExtraFees(form.extra_fees),
         notes: form.notes.trim() || null,
         special_authority: form.special_authority.trim() || null,
-        change_detail: form.case_type === "變更登記" ? form.change_detail.trim() || null : null,
+        change_detail: ["變更登記", "其他"].includes(form.case_type) ? form.change_detail.trim() || null : null,
         suspended_period: SUSPEND_CASE_TYPES.includes(form.case_type) ? form.suspended_period.trim() || null : null,
         special_filed_date: form.special_filed_date || null,
         special_approved_date: form.special_approved_date || null,
@@ -321,10 +321,10 @@ export function FilingFormDialog({ trigger, filing }: { trigger: ReactNode; fili
               </SelectContent>
             </Select>
           </div>
-          {form.case_type === "變更登記" && (
+          {["變更登記", "其他"].includes(form.case_type) && (
             <div className="grid gap-2">
-              <Label htmlFor="f-change">變更內容</Label>
-              <Input id="f-change" value={form.change_detail} onChange={(e) => set({ change_detail: e.target.value })} placeholder="例：遷址、增資、董監事變更" />
+              <Label htmlFor="f-change">{form.case_type === "其他" ? "項目說明" : "變更內容"}</Label>
+              <Input id="f-change" value={form.change_detail} onChange={(e) => set({ change_detail: e.target.value })} placeholder={form.case_type === "其他" ? "請填寫辦理項目" : "例：遷址、增資、董監事變更"} />
             </div>
           )}
           {SUSPEND_CASE_TYPES.includes(form.case_type) && (

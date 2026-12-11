@@ -49,7 +49,7 @@ function FilingsPage() {
   const [q, setQ] = useState("");
   const key = q.trim().toLowerCase();
   const custById = new Map(customers.map((c) => [c.id, c]));
-  const matches = (f: Filing) => !key || `${filingCustomerCode(f.customer?.customer_code, f.customer_code)} ${filingName(f)} ${f.customer_id ? custById.get(f.customer_id)?.tax_id ?? "" : ""} ${f.case_type} ${f.notes ?? ""}`.toLowerCase().includes(key);
+  const matches = (f: Filing) => !key || `${filingCustomerCode(f.customer?.customer_code, f.customer_code)} ${filingName(f)} ${f.customer_id ? custById.get(f.customer_id)?.tax_id ?? "" : ""} ${f.case_type} ${f.change_detail ?? ""} ${f.notes ?? ""}`.toLowerCase().includes(key);
 
   const counts = Object.fromEntries(FILING_STAGES.map((s) => [s, filings.filter((f) => f.stage === s).length]));
   const openCount = filings.filter((f) => f.stage !== "結案").length;
