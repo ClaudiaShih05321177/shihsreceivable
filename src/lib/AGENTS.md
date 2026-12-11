@@ -4,3 +4,4 @@
 - 勤豐立帳 lives in `factory_registrations.quote_terms.__billing` (readBilling/withBilling/billingStatus in factory.ts); quote-terms saves merge the raw object. Why: no schema change for the local DB.
 - VAT refunds use `invoices.vat_refund`, validated against surplus in receivables.ts and a database CHECK; priorVatCredit deducts refunds and Windows updates add the column idempotently. Why: keep saved refunds valid and carry only unrefunded credit.
 - Filing closers edit a linked customer's name/contact_person/address only via filing_customer_profile / set_filing_customer_profile RPCs. Why: closers handle other staff's customers.
+- Trigger keep_customer_staff_code keeps a customer's staff_code when recoded to C-type codes. Why: bookkeeper keeps access.

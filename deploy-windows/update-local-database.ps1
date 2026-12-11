@@ -13,7 +13,8 @@ try {
         'drizzle\migrations\0065_statement_signature.sql',
         'deploy-windows\update-vat-refund.sql',
         'deploy-windows\update-filing-billing-exemption.sql',
-        'deploy-windows\update-filing-customer-profile.sql'
+        'deploy-windows\update-filing-customer-profile.sql',
+        'deploy-windows\update-keep-staff-code.sql'
     )
     $statements = @()
     foreach ($relativePath in $upgradeFiles) {
