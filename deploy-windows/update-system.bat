@@ -64,7 +64,7 @@ if errorlevel 1 (
 )
 
 echo [5/5] Starting web on port 3001...
-start "AR-SYSTEM WEB" /min powershell -NoExit -Command "cd '%APP_DIR%'; Get-Content -LiteralPath '.env' | ForEach-Object { if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim().Trim([char]34).Trim([char]39), 'Process') } }; if (-not $env:SUPABASE_URL) { $env:SUPABASE_URL=$env:VITE_SUPABASE_URL }; if (-not $env:SUPABASE_PUBLISHABLE_KEY) { $env:SUPABASE_PUBLISHABLE_KEY=$env:VITE_SUPABASE_PUBLISHABLE_KEY }; npm run dev -- --port 3001 --host --strictPort"
+start "AR-SYSTEM WEB" /min powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -NoExit -Command "cd '%APP_DIR%'; Get-Content -LiteralPath '.env' | ForEach-Object { if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim().Trim([char]34).Trim([char]39), 'Process') } }; if (-not $env:SUPABASE_URL) { $env:SUPABASE_URL=$env:VITE_SUPABASE_URL }; if (-not $env:SUPABASE_PUBLISHABLE_KEY) { $env:SUPABASE_PUBLISHABLE_KEY=$env:VITE_SUPABASE_PUBLISHABLE_KEY }; npm.cmd run dev -- --port 3001 --host --strictPort"
 
 echo.
 echo Done. Open http://192.168.0.2:3001 and press Ctrl+F5

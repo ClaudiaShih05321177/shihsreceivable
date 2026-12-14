@@ -11,6 +11,56 @@ import tempfile
 import unittest
 
 
+class StartupTests(unittest.TestCase):
+    def test_database_start_is_noninteractive_and_failure_stops_web(self):
+        script = (Path(__file__).resolve().parent / "start-system.bat").read_text()
+        command = "call npx.cmd --yes supabase start"
+        self.assertIn(command, script)
+        after = script[script.index(command):]
+        self.assertLess(after.index("if errorlevel 1 ("), after.index('start "AR-SYSTEM WEB"'))
+        self.assertLess(after.index("exit /b 1"), after.index('start "AR-SYSTEM WEB"'))
+        self.assertNotIn("pause", script.lower())
+
+    def test_both_web_launches_execute_without_profile_or_prompt(self):
+        source = Path(__file__).resolve().parent
+        pwsh = os.environ.get("AR_TEST_PWSH", "pwsh")
+        for name in ("start-system.bat", "update-system.bat"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                (root / ".env").write_text("VITE_SUPABASE_URL=http://local-test\n"
+                                           "VITE_SUPABASE_PUBLISHABLE_KEY=test-only\n")
+                script = (source / name).read_text()
+                launch = next(line for line in script.splitlines()
+                              if line.startswith('start "AR-SYSTEM WEB"'))
+                for flag in ("-NoProfile", "-NonInteractive", "-ExecutionPolicy Bypass"):
+                    self.assertIn(flag, launch)
+                self.assertIn("npm.cmd run dev", launch)
+                command = launch.split('-Command "', 1)[1][:-1]
+                command = command.replace("%APP_DIR%", temp).replace("%LOCAL_URL%", "http://local-test")
+                command = command.replace("%LOCAL_KEY%", "test-only")
+                npm = root / "npm.cmd"
+                npm.write_text("#!/usr/bin/env python3\nimport os, sys\n"
+                               "assert sys.argv[1:] == ['run', 'dev', '--', '--port', '3001', '--host', '--strictPort']\n"
+                               "assert os.environ['SUPABASE_URL'] == 'http://local-test'\n"
+                               "assert os.environ['SUPABASE_PUBLISHABLE_KEY'] == 'test-only'\n"
+                               "print('WEB_STARTED')\n")
+                npm.chmod(0o755)
+                result = subprocess.run([pwsh, "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
+                                         "Bypass", "-Command", command],
+                                        env={**{key: value for key, value in os.environ.items()
+                                                if key not in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY",
+                                                               "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY")},
+                                             "PATH": temp + os.pathsep + os.environ.get("PATH", "")},
+                                        capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("WEB_STARTED", result.stdout)
+
+    def test_existing_startup_shortcut_keeps_same_target(self):
+        script = (Path(__file__).resolve().parent / "install-autostart.bat").read_text()
+        self.assertIn("set SRC=%~dp0start-system.bat", script)
+        self.assertIn("-NoProfile -NonInteractive -ExecutionPolicy Bypass", script)
+
+
 class HostUpdateTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="ar-update-")
